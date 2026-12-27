@@ -37,6 +37,7 @@ from website_screenshots import (
     epub_spine_fragment,
     crop_from_bounds,
     export_screenshots,
+    extract_docs_inventory,
     load_catalog,
     load_profile,
     prepare_artifact_directory,
@@ -47,6 +48,7 @@ from website_screenshots import (
     stage_books,
     stage_showcase_background,
     stage_placeholder_texts,
+    update_docs_images,
     write_report,
 )
 
@@ -110,6 +112,25 @@ def _color_cover_epub(
             'media-type="image/png" properties="cover-image"/></manifest></package>',
         )
         archive.writestr("OPS/cover.png", cover.getvalue())
+
+
+def test_docs_images_exist() -> None:
+    images = Path(__file__).resolve().parents[3] / "images" / "docs"
+    missing = [name for name in extract_docs_inventory(images.parents[1] / "docs") if not (images / name).is_file()]
+    assert not missing
+
+
+def test_update_docs_images_replaces_only_used_images(tmp_path: Path) -> None:
+    source, destination = tmp_path / "source", tmp_path / "docs"
+    source.mkdir()
+    destination.mkdir()
+    (destination / "used.webp").write_bytes(b"old")
+    for name in ("used.png", "unused.png"):
+        Image.new("RGB", (40, 30), "red").save(source / name)
+    assert update_docs_images(source, ["used.png", "unused.png"], destination) == ["used.webp"]
+    with Image.open(destination / "used.webp") as image:
+        assert (image.format, image.size) == ("WEBP", (40, 30))
+    assert [path.name for path in destination.iterdir()] == ["used.webp"]
 
 
 def test_catalog_is_the_canonical_59_image_inventory() -> None:

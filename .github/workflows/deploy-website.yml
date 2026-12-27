@@ -1,0 +1,20 @@
+name: Deploy Website
+
+# zen-labs.org builds its ZenOS docs and images from docs/ and images/docs/ on main.
+# No paths filter: GitHub only checks the first 300 changed files, and merges from dev can be larger.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the website deploy
+        env:
+          GH_TOKEN: ${{ secrets.ZENLABS_WEBSITE_TOKEN }}
+        run: gh workflow run deploy.yml --repo xZenLabs/zen-labs-website --ref main

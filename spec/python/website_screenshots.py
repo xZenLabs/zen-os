@@ -32,6 +32,7 @@ from zen_driver import ZenDriver, launch, stop, wait_for_socket, window_scale
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CATALOG_PATH = Path(__file__).with_name("website_screenshot_scenarios.json")
 DEFAULT_PROFILE = REPO_ROOT / ".website-screenshot-books.json"
+DOCS_IMAGES = REPO_ROOT / "images" / "docs"  # the README's and the website's images
 ARTIFACT_ROOT = REPO_ROOT / "spec" / ".artifacts" / "screenshots"
 SHOWCASE_BACKGROUND = (
     REPO_ROOT / "spec" / "fixtures" / "mountain_gray.jpg"
@@ -1479,6 +1480,25 @@ def export_screenshots(source: Path, destination: Path, filenames: Sequence[str]
     return destination
 
 
+def update_docs_images(source: Path, filenames: Sequence[str], destination: Path = DOCS_IMAGES) -> list[str]:
+    """Replaces the images the README, docs or website use; returns their names."""
+    used = {path.name for path in destination.glob("*.webp")} | set(extract_docs_inventory(REPO_ROOT / "docs"))
+    updated = []
+    for filename in filenames:
+        name = f"{Path(filename).stem}.webp"
+        if name not in used:
+            continue
+        with Image.open(source / filename) as image:
+            encoded = []
+            for options in ({"lossless": True}, {"quality": 85}):  # text pages are smaller lossless, covers lossy
+                buffer = io.BytesIO()
+                image.convert("RGB").save(buffer, "WEBP", method=6, **options)
+                encoded.append(buffer.getvalue())
+        (destination / name).write_bytes(min(encoded, key=len))
+        updated.append(name)
+    return updated
+
+
 def _require_ok(response: dict[str, object], action: str) -> dict[str, object]:
     if response.get("ok") is not True:
         raise CaptureError(f"{action} failed: {response.get('error', response)}")
@@ -2527,7 +2547,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         metavar="FOLDER",
-        help="also copy successful PNGs into a new or empty folder for manual website use",
+        help="also copy successful PNGs into a new or empty folder",
+    )
+    parser.add_argument(
+        "--update-docs", action="store_true",
+        help="replace the captured images in images/docs, which the README and website use",
     )
     return parser
 
@@ -2555,7 +2579,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     profile = args.profile.expanduser().resolve()
     manual_output = args.output.expanduser().resolve() if args.output else None
     if manual_output and website_root and _is_within(manual_output, website_root.resolve()):
-        parser.error("--output must be outside the website repository; copy approved images manually")
+        parser.error("--output must be outside the website repository; use --update-docs")
     if manual_output and manual_output.exists() and (
             not manual_output.is_dir() or any(manual_output.iterdir())):
         parser.error(f"--output must name a new or empty folder: {manual_output}")
@@ -2591,6 +2615,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         for failure in failures:
             print(f"  {failure['id']}: {failure['error']}")
         return 1
+    if args.update_docs:
+        updated = update_docs_images(workflow.output_dir, [str(result["filename"]) for result in report["results"]])
+        print(f"updated in {DOCS_IMAGES}: {', '.join(updated) or 'none'}")
     if args.all and len(report["results"]) != len(catalog):
         print(f"full capture did not produce exactly {len(catalog)} results")
         return 1

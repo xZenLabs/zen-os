@@ -26,7 +26,7 @@
 </div>
 
 <p align="center">
-  <img src="./images/readme/zen_home.webp" width="400" alt="ZenOS Home with a featured book, reading stats, a book strip, and a quote">
+  <img src="./images/docs/zen_home.webp" width="400" alt="ZenOS Home with a featured book, reading stats, a book strip, and a quote">
 </p>
 
 ZenOS is a clean, minimal interface for KOReader. It gives you a Home page, a redesigned Library, a Controls panel, a Launcher, a page browser and reader controls, and one searchable place for all your settings. Less is more: every feature either removes clutter or adds real value.
@@ -43,8 +43,8 @@ KOReader's top menu has a tab for every corner of the app. **Zen mode** trims it
     <th>After: ZenOS with Zen mode on</th>
   </tr>
   <tr>
-    <td><img src="./images/readme/koreader_stock_menu.webp" width="300" alt="Before: KOReader's own top menu, without ZenOS installed"></td>
-    <td><img src="./images/readme/quicksettings.webp" width="300" alt="After: the ZenOS top menu with Controls, Launcher, Zen Settings, and Home"></td>
+    <td><img src="./images/docs/koreader_stock_menu.webp" width="300" alt="Before: KOReader's own top menu, without ZenOS installed"></td>
+    <td><img src="./images/docs/quicksettings.webp" width="300" alt="After: the ZenOS top menu with Controls, Launcher, Zen Settings, and Home"></td>
   </tr>
 </table>
 
@@ -70,8 +70,8 @@ Your own start page. Stack the widgets you want: date and time, a featured book,
 **Zen Settings > Home** · [Home guide](https://zen-labs.org/zen-os/docs/home)
 
 <p align="center">
-  <img src="./images/readme/home_bookshelf.webp" width="300" alt="Bookshelf Home preset">
-  <img src="./images/readme/home_simple.webp" width="300" alt="A simple Home with the date, a featured book, stats, and a book strip">
+  <img src="./images/docs/home_bookshelf.webp" width="300" alt="Bookshelf Home preset">
+  <img src="./images/docs/home_simple.webp" width="300" alt="A simple Home with the date, a featured book, stats, and a book strip">
 </p>
 
 ### Library
@@ -85,12 +85,12 @@ Mosaic, detailed list, or basic list, set per folder, each with its own sort ord
 **Zen Settings > Library** · [Library guide](https://zen-labs.org/zen-os/docs/library)
 
 <p align="center">
-  <img src="./images/readme/library_covers_full.webp" width="300" alt="Library in mosaic view">
-  <img src="./images/readme/library_list_full.webp" width="300" alt="Library in detailed list view">
+  <img src="./images/docs/library_covers_full.webp" width="300" alt="Library in mosaic view">
+  <img src="./images/docs/library_list_full.webp" width="300" alt="Library in detailed list view">
 </p>
 <p align="center">
-  <img src="./images/readme/context_menu.webp" width="300" alt="Hold menu for a book">
-  <img src="./images/readme/metadata_editor.webp" width="300" alt="Metadata editor">
+  <img src="./images/docs/context_menu.webp" width="300" alt="Hold menu for a book">
+  <img src="./images/docs/metadata_editor.webp" width="300" alt="Metadata editor">
 </p>
 
 ### Navbar
@@ -102,16 +102,16 @@ Show icons, labels, or both, and mark the active tab with an underline or a fill
 **Zen Settings > Interface > Navbar** · [Navbar guide](https://zen-labs.org/zen-os/docs/navbar)
 
 <p align="center">
-  <img src="./images/readme/navbar_crop_labels.webp" width="300" alt="Navbar with icons and labels">
-  <img src="./images/readme/navbar_crop_icons.webp" width="300" alt="Navbar with icons only">
+  <img src="./images/docs/navbar_crop_labels.webp" width="300" alt="Navbar with icons and labels">
+  <img src="./images/docs/navbar_crop_icons.webp" width="300" alt="Navbar with icons only">
 </p>
 <p align="center">
-  <img src="./images/readme/navbar_crop_text.webp" width="300" alt="Navbar with labels only">
-  <img src="./images/readme/navbar_crop_text_filled.webp" width="300" alt="Navbar with labels only and an accent-filled active tab">
+  <img src="./images/docs/navbar_crop_text.webp" width="300" alt="Navbar with labels only">
+  <img src="./images/docs/navbar_crop_text_filled.webp" width="300" alt="Navbar with labels only and an accent-filled active tab">
 </p>
 <p align="center">
-  <img src="./images/readme/navbar_crop_filled.webp" width="300" alt="Navbar with icons, labels, and an accent-filled active tab">
-  <img src="./images/readme/navbar_crop_underline.webp" width="300" alt="Navbar with icons only and an accent underline under the active tab">
+  <img src="./images/docs/navbar_crop_filled.webp" width="300" alt="Navbar with icons, labels, and an accent-filled active tab">
+  <img src="./images/docs/navbar_crop_underline.webp" width="300" alt="Navbar with icons only and an accent underline under the active tab">
 </p>
 
 ### Stats
@@ -121,7 +121,7 @@ A reading dashboard on its own Navbar tab: books read and finished this year, re
 **Zen Settings > Extras > Stats** · [Extras guide](https://zen-labs.org/zen-os/docs/extras)
 
 <p align="center">
-  <img src="./images/readme/stats.webp" width="300" alt="The Stats overview with reading time, speed, and pages">
+  <img src="./images/docs/stats.webp" width="300" alt="The Stats overview with reading time, speed, and pages">
 </p>
 
 ### Reader
@@ -129,40 +129,40 @@ A reading dashboard on its own Navbar tab: books read and finished this year, re
 **Page browser.** Swipe up in a book for page previews in single page, carousel, or grid view, with a scrubber, search, table of contents, bookmarks, highlights, and font settings (**Aa**) in one place. Hold a page to bookmark or pin it, and turn on **Show full page** in the **Aa** menu to see font changes at actual size.
 
 <p align="center">
-  <img src="./images/readme/page_browser_grid.webp" width="300" alt="Page browser in grid view">
-  <img src="./images/readme/reader_font_settings.webp" width="300" alt="Font settings in the page browser">
+  <img src="./images/docs/page_browser_grid.webp" width="300" alt="Page browser in grid view">
+  <img src="./images/docs/reader_font_settings.webp" width="300" alt="Font settings in the page browser">
 </p>
 
 **Reader controls.** A bottom panel for the book you're reading: book info with progress and today's reading, font, layout, and contrast settings, reader themes, and a book switcher for hopping between recent books. Sliders snap to KOReader's steps, and any setting can become the default for every book. Open it from the page browser's menu, or set swipe up to open it directly.
 
 <p align="center">
-  <img src="./images/readme/reader_controls.webp" width="300" alt="Reader controls with the book info card">
-  <img src="./images/readme/reader_book_switcher.webp" width="300" alt="Book switcher in Reader controls">
+  <img src="./images/docs/reader_controls.webp" width="300" alt="Reader controls with the book info card">
+  <img src="./images/docs/reader_book_switcher.webp" width="300" alt="Book switcher in Reader controls">
 </p>
 
 **Lookup and highlights.** Hold a word and its definition opens in a sheet along the bottom, with action buttons underneath. Drag to select and get highlight, note, lookup, and pin in one menu. Turn on **Choose color when highlighting** to pick a color each time, and give the colors your own names. Tap a saved highlight to change its style, color, or note. Wikipedia, X-Ray, KOAssistant, and AI Assistant show up as buttons when they're installed.
 
 <p align="center">
-  <img src="./images/readme/reader_dict.webp" width="300" alt="Dictionary docked at the bottom of the page">
-  <img src="./images/readme/reader_highlight.webp" width="300" alt="Highlight menu for a new selection">
+  <img src="./images/docs/reader_dict.webp" width="300" alt="Dictionary docked at the bottom of the page">
+  <img src="./images/docs/reader_highlight.webp" width="300" alt="Highlight menu for a new selection">
 </p>
 <p align="center">
-  <img src="./images/readme/reader_highlight_colors.webp" width="300" alt="Highlight colors with custom names such as Key idea, Quote, and Revisit">
-  <img src="./images/readme/reader_highlight_saved.webp" width="300" alt="Menu for a saved highlight with style, color, note, and delete">
+  <img src="./images/docs/reader_highlight_colors.webp" width="300" alt="Highlight colors with custom names such as Key idea, Quote, and Revisit">
+  <img src="./images/docs/reader_highlight_saved.webp" width="300" alt="Menu for a saved highlight with style, color, note, and delete">
 </p>
 
 **Footnotes and pins.** Footnotes open in a drawer at the bottom, in your book's font. Pin a page, like a map, and the pin counter in the status bar opens it over the page you're reading, where images zoom and pan.
 
 <p align="center">
-  <img src="./images/readme/reader_pin_map.webp" width="300" alt="A pinned map open over the page being read">
-  <img src="./images/readme/reader_footnote.webp" width="300" alt="A footnote open in a drawer at the bottom of the page">
+  <img src="./images/docs/reader_pin_map.webp" width="300" alt="A pinned map open over the page being read">
+  <img src="./images/docs/reader_footnote.webp" width="300" alt="A footnote open in a drawer at the bottom of the page">
 </p>
 
 **Status bars, themes, and the end of a book.** Top and bottom status bars with left, center, and right slots for time, battery, chapter, progress, pages, time left, and more, aligned with the book's margins. Pick a reader theme for light mode and one for dark mode, or make your own. Book details shows the cover, description, and progress on one screen, and finishing a book shows a summary and what to read next.
 
 <p align="center">
-  <img src="./images/readme/reader.webp" width="300" alt="Reading a book with top and bottom status bars">
-  <img src="./images/readme/end_book.webp" width="300" alt="End of book summary">
+  <img src="./images/docs/reader.webp" width="300" alt="Reading a book with top and bottom status bars">
+  <img src="./images/docs/end_book.webp" width="300" alt="End of book summary">
 </p>
 
 **Zen Settings > Reader** · [Reader guide](https://zen-labs.org/zen-os/docs/reader)
@@ -176,9 +176,9 @@ Keep it full or pare it down to a few buttons. Brightness and warmth can share o
 **Zen Settings > Interface > Controls** · [Controls guide](https://zen-labs.org/zen-os/docs/controls)
 
 <p align="center">
-  <img src="./images/readme/quicksettings_minimal.webp" width="260" alt="Minimal Controls: six buttons, with Zen Settings, Launcher, and Home as buttons and one light slider">
-  <img src="./images/readme/quicksettings.webp" width="260" alt="Full Controls with one slider that switches between brightness and warmth">
-  <img src="./images/readme/quicksettings_sliders.webp" width="260" alt="Full Controls with separate brightness and warmth sliders">
+  <img src="./images/docs/quicksettings_minimal.webp" width="260" alt="Minimal Controls: six buttons, with Zen Settings, Launcher, and Home as buttons and one light slider">
+  <img src="./images/docs/quicksettings.webp" width="260" alt="Full Controls with one slider that switches between brightness and warmth">
+  <img src="./images/docs/quicksettings_sliders.webp" width="260" alt="Full Controls with separate brightness and warmth sliders">
 </p>
 
 ### Launcher
@@ -188,7 +188,7 @@ Pages of shortcut buttons, plus an optional page of recent books. Buttons can op
 **Zen Settings > Interface > Launcher** · [Launcher guide](https://zen-labs.org/zen-os/docs/launcher)
 
 <p align="center">
-  <img src="./images/readme/launcher.webp" width="300" alt="Launcher with shortcut buttons">
+  <img src="./images/docs/launcher.webp" width="300" alt="Launcher with shortcut buttons">
 </p>
 
 ### Zen Settings
@@ -200,9 +200,9 @@ New installs get a short setup guide and tours. Run it again any time from **Zen
 Wi-Fi and Bluetooth sit under **Zen Settings > General**: switch them on or off, pick a network, or pair a device. Holding the Wi-Fi or Bluetooth button in Controls opens the same lists.
 
 <p align="center">
-  <img src="./images/readme/zen_settings.webp" width="260" alt="Zen Settings">
-  <img src="./images/readme/network_switcher.webp" width="260" alt="Wi-Fi network picker">
-  <img src="./images/readme/bluetooth_switcher.webp" width="260" alt="Bluetooth device picker">
+  <img src="./images/docs/zen_settings.webp" width="260" alt="Zen Settings">
+  <img src="./images/docs/network_switcher.webp" width="260" alt="Wi-Fi network picker">
+  <img src="./images/docs/bluetooth_switcher.webp" width="260" alt="Bluetooth device picker">
 </p>
 
 ### Schedules

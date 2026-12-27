@@ -1,7 +1,11 @@
 # Website screenshots
 
-`./spec/run website-screenshots` creates review artifacts only. It never writes to the
-website repository or to the Calibre library.
+`images/docs/` is the only copy of the README's and the website's ZenOS images. The website
+serves it as `/images/zen_os/`, and every push to `main` deploys it with the docs.
+
+`./spec/run website-screenshots` creates review artifacts only, unless you add `--update-docs`
+to replace the captured images in `images/docs/`. It never writes to the website repository
+or to the Calibre library.
 
 Create the ignored local profile before capturing:
 
@@ -30,7 +34,7 @@ Each book record has four required fields and optional metadata overrides:
 The profile contains exactly twelve Library books in newest-to-oldest recent order. That order drives
 the Home recent widgets; a scenario may pin a specific Library list showcase order.
 
-Use `--list` to inspect the tracked 54-screen catalog, `--audit` to check documentation and
+Use `--list` to inspect the tracked 59-screen catalog, `--audit` to check documentation and
 carousel references, or capture with `--screen ID`, `--group GROUP`, or `--all`. OPDS and
 `update_available.png` are intentionally outside the automated catalog.
 
@@ -63,20 +67,23 @@ checkout does not track disabled, for a plain KOReader "before" image. The `navb
 screens keep the bottom half of the Library (`crop_bottom`); the filled and underline ones use
 a separate session with a teal (`#007F73`) accent on the default icons.
 
+The `plugin_*` screens run the plugin API guide's example plugin in its own session, with its
+timer started.
+
 Reader highlight screens select real words on the page (`span`), and `reader_dict` holds a
 word for the docked dictionary. Captures dock the dictionary and turn on color choice with a
 few custom color names, whatever the baseline settings say.
 
 Every capture clears and replaces `spec/.artifacts/screenshots/`. Website-ready PNGs are written
 directly into that folder; raw frames are temporary. To also copy the screenshots to another
-folder for manual website use, pass a new or empty path:
+folder, pass a new or empty path:
 
 ```sh
 ./spec/run website-screenshots --all --output ~/Desktop/zenos-website-images
 ```
 
-Review `report.json` before manually copying approved images. The workflow rejects an output
-path inside the website repository and never publishes images.
+Review `report.json` and the images, then capture again with `--update-docs`. Images nothing
+uses are left out. The workflow rejects an output path inside the website repository.
 
 Each isolated session uses `settings.reader.lua`, `settings/ZenOS/config.lua`, and
 `settings/ZenOS/reader.lua` from `KOREADER_DIR` as a read-only baseline when those files
