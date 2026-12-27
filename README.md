@@ -209,7 +209,7 @@ Wi-Fi and Bluetooth sit under **Zen Settings > General**: switch them on or off,
 
 Brightness, warmth, and night mode can each run on a clock schedule, or brightness and warmth can follow light and dark mode. All of it is optional.
 
-**Zen Settings > General > Schedules** · [General guide](https://github.com/xZenLabs/zen-os/blob/main/docs/general.md)
+**Zen Settings > General > Schedules** · [General guide](https://zen-labs.org/zen-os/docs/general)
 
 ### Integrations
 

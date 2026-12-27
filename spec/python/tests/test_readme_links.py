@@ -2,16 +2,12 @@
 # Copyright (C) 2026 ZenOS contributors <https://github.com/xZenLabs/zen-os>
 
 import json
-import os
 import re
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 TEXT = re.sub(r"^```.*?^```", "", README, flags=re.S | re.M)  # code samples hold no links
-WEBSITE = Path(os.environ.get("ZEN_UI_WEBSITE_DIR", ROOT.parent / "website"))
 DOCS_URL = "https://zen-labs.org/zen-os/docs/"
 BLOB_URL = "https://github.com/xZenLabs/zen-os/blob/main/"
 
@@ -52,13 +48,9 @@ def test_website_docs_links_name_repository_docs() -> None:
     assert not [slug for slug in DOC_SLUGS if not (ROOT / "docs" / f"{slug}.md").is_file()]
 
 
-def test_website_docs_links_name_website_pages() -> None:
-    pages = WEBSITE / "src" / "content" / "zen-os" / "docs"
-    if not pages.is_dir():
-        pytest.skip("no website checkout; set ZEN_UI_WEBSITE_DIR")
-    assert not [slug for slug in DOC_SLUGS if not (pages / f"{slug}.md").is_file()]
-    # A guide the website gained should link there instead of to GitHub.
-    assert not [path for path in BLOB_PATHS if path.startswith("docs/") and (pages / Path(path).name).is_file()]
+def test_guides_link_to_the_website() -> None:
+    # The website publishes every docs/*.md on main.
+    assert not [path for path in BLOB_PATHS if re.fullmatch(r"docs/[^/]+\.md", path)]
 
 
 def test_anchors_name_headings() -> None:
