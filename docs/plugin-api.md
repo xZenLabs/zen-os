@@ -49,9 +49,9 @@ The [Focus timer](https://github.com/xZenLabs/zen-os/tree/dev/docs/examples/focu
 
 | | Name in `surfaces` | Button | Hold | Panel | Users add it under |
 | --- | --- | --- | --- | --- | --- |
-| Controls | `controls` | Yes | Yes | | Controls > Buttons |
-| Launcher | `launcher` | Yes | Yes | | Launcher > Buttons |
-| Navbar | `navbar` | Yes | | | Navbar > Tabs |
+| Controls | `controls` | Yes | Yes | | Interface > Controls > Buttons |
+| Launcher | `launcher` | Yes | Yes | | Interface > Launcher > Buttons |
+| Navbar | `navbar` | Yes | | | Interface > Navbar > Tabs |
 | Reader controls | `reader_controls` | Yes | | Yes | Reader > Navigation > Reader controls |
 | Page browser | `page_browser` | Yes | | Yes | Reader > Navigation > Page Browser > Tabs |
 | Home book strip | `home_strip` | Yes | | | the book strip's Controls |
@@ -143,7 +143,7 @@ zen.registerStatusItem{
 }
 ```
 
-`side` is `left`, `center`, or `right` (the default). `icon` is a character from KOReader's symbol font, or `nil` for text only. `fetch` runs on every status bar refresh, so keep it as cheap as the state functions above. Users add the item in **Status bar > Left, Center or Right items**.
+`side` is `left`, `center`, or `right` (the default). `icon` is a character from KOReader's symbol font, or `nil` for text only. `fetch` runs on every status bar refresh, so keep it as cheap as the state functions above. Users add the item in **Interface > Status bar > Left, Center or Right items**.
 
 ## The context
 

@@ -313,7 +313,7 @@ The tests run on a KOReader emulator build: set `KOREADER_DIR`, or keep a built 
 
 ### Plugin API
 
-Other plugins can add buttons, panels, Home widgets, and status bar items through the global `__ZENOS_API`. See the [plugin API guide](docs/plugin-api.md) and its [example plugin](docs/examples/focustimer.koplugin).
+Other plugins can add buttons, panels, Home widgets, and status bar items through the global `__ZENOS_API`. See the [plugin API guide](https://github.com/xZenLabs/zen-os/blob/main/docs/plugin-api.md) and its [example plugin](https://github.com/xZenLabs/zen-os/blob/main/docs/examples/focustimer.koplugin/main.lua).
 
 The older globals still work: `__ZENOS_REGISTER_HOME_ITEM(id, build, options)` and `__ZENOS_REGISTER_STATUS_ITEM(id, fetch, options)`, each with an `UNREGISTER` twin and a `__ZEN_UI_*` alias. Their options are typed as `ZenHomeItemOptions` in `modules/library/home/components/registry.lua` and `ZenStatusItemOptions` in `common/ui/status_bar_registry.lua`.
 
