@@ -108,6 +108,7 @@ common/ui/library_list_fields.lua|unit
 common/ui/markdown_text.lua|unit
 common/ui/nav_button_model.lua|unit
 common/ui/pill.lua|unit
+common/ui/plugin_panel.lua|unit
 common/ui/raw_paint.lua|unit
 common/ui/refresh.lua|unit
 common/ui/scale.lua|unit
@@ -133,6 +134,7 @@ common/ui/zen_dialog.lua|unit
 common/ui/zen_icon_button.lua|unit
 common/ui/zen_menu_picker.lua|unit
 common/ui/zen_modal_close.lua|unit
+common/ui/zen_page_dots.lua|unit
 common/ui/zen_pager.lua|unit
 common/ui/zen_screen.lua|unit
 common/ui/zen_settings_titlebar.lua|unit

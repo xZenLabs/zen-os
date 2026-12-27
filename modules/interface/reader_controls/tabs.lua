@@ -7,6 +7,7 @@ return function(ctx)
     local Buttons = require("modules/interface/reader_controls/buttons")
     local Accent = require("common/ui/accent")
     local PluginActions = require("common/core/plugin_actions")
+    local PluginPanel = require("common/ui/plugin_panel")
     local _ = require("gettext")
     local Device = require("device")
     local Screen = Device.screen
@@ -105,6 +106,8 @@ return function(ctx)
             local select = cell.callback
             local plugin_def = PluginActions.def(entry.quick_setting_id, "reader_controls")
             local disabled = plugin_def and plugin_def.disabled_func()
+            local panel_id = plugin_def and plugin_def.panel and entry.quick_setting_id
+            local section = panel_id or entry.control
             if disabled then
                 cell.image.dim = true
             elseif plugin_def and plugin_def.active_func() then
@@ -112,13 +115,14 @@ return function(ctx)
             end
             local function activate()
                 if disabled then return end
-                if not plugin_def then select() end -- a plugin's button leaves the open section selected
-                if entry.type ~= "reader_control" then
+                if panel_id or not plugin_def then select() end -- a plugin's action leaves the open section selected
+                if panel_id then PluginPanel.retry(panel_id) end
+                if entry.type ~= "reader_control" and not panel_id then
                     require("modules/interface/app_launcher/entry_action")(entry, tm, plugin, "reader")
                 elseif direct[entry.control] then direct_action(tm, entry.control)
-                else state.section = entry.control; state.page = 1; tm:updateItems(1) end
+                else state.section = section; state.page = 1; tm:updateItems(1) end
             end
-            if entry.control ~= nil and state.section == entry.control then select() end
+            if section ~= nil and state.section == section then select() end
             cell.callback, cell.text = activate, entry.label
             cell.dimen = cell.dimen or cell:getSize():copy()
             cell.image.dimen = cell.image.dimen or cell.image:getSize():copy()
@@ -206,6 +210,22 @@ return function(ctx)
         return LeftContainer:new{ dimen = Geom:new{ w = w, h = panel:getSize().h }, panel }
     end
 
+    -- Another plugin's panel in place of the settings rows; nil when it can't be shown.
+    local function build_plugin_page(p)
+        local tm, state, w, refs, panel = p.tm, p.state, p.w, p.refs, p.panel
+        local widget = PluginPanel.build(state.section, { surface = "reader_controls", width = w,
+            -- Leaves half the page to look at while changing something.
+            height = math.min(p.budget, math.floor(Screen:getHeight() / 2)), max_rows = 3,
+            state = state, show_parent = tm.show_parent, close = PluginActions.closer(tm) })
+        if not widget then return nil end
+        panel[#panel + 1] = widget
+        for _i, row in ipairs(widget.layout) do refs.layout_rows[#refs.layout_rows + 1] = row end
+        refs.page, refs.page_num = 1, 1 -- pages itself
+        refs.view, refs.view_page = state.section, state.page
+        panel:resetLayout()
+        return LeftContainer:new{ dimen = Geom:new{ w = w, h = panel:getSize().h }, panel }
+    end
+
     ctx.build_bottom_tabs, ctx.build_section_tabs = build_bottom_tabs, build_section_tabs
-    ctx.build_book_page = build_book_page
+    ctx.build_book_page, ctx.build_plugin_page = build_book_page, build_plugin_page
 end

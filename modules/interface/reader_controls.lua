@@ -5,6 +5,7 @@ local Settings = require("common/reader/config_options")
 local Buttons = require("modules/interface/reader_controls/buttons")
 local Menus = require("modules/interface/reader_controls/menus")
 local PluginActions = require("common/core/plugin_actions")
+local PluginPanel = require("common/ui/plugin_panel")
 local _ = require("gettext")
 
 ---@param plugin ZenPlugin
@@ -73,7 +74,7 @@ return { apply = function(plugin)
     local ctx = { plugin = plugin, launch = launch, direct_action = direct_action,
         icons_dir = icons_dir, thin_icons = thin_icons, stock_icons = stock_icons, Menus = Menus }
     -- The parts load with the first panel: the reader often loads long before the panel opens.
-    local panel_controls, build_bottom_tabs, build_section_tabs, build_book_page, content
+    local panel_controls, build_bottom_tabs, build_section_tabs, build_book_page, build_plugin_page, content
     local measure_rows, row_builders, row_widget, fill_panel, paginate
     local function load_parts()
         if content then return end
@@ -82,16 +83,17 @@ return { apply = function(plugin)
         end
         panel_controls, build_bottom_tabs = ctx.panel_controls, ctx.build_bottom_tabs
         build_section_tabs, build_book_page, content = ctx.build_section_tabs, ctx.build_book_page, ctx.content
+        build_plugin_page = ctx.build_plugin_page
         measure_rows, row_builders, row_widget = ctx.measure_rows, ctx.row_builders, ctx.row_widget
         fill_panel, paginate = ctx.fill_panel, ctx.paginate
     end
 
-    -- Without the plugin buttons that are hidden for now or whose plugin is away.
-    local function visible_entries(tm, entries)
+    -- Without the plugin buttons that are hidden for now or whose plugin is away; also the ids of all of those.
+    local function visible_entries(entries)
         local visible, plugin_ids = {}, {}
         for _i, entry in ipairs(entries) do
             local id = entry.quick_setting_id
-            if PluginActions.isAction(id) then
+            if PluginActions.isPlugin(id) then
                 plugin_ids[#plugin_ids + 1] = id
                 local def = PluginActions.def(id, "reader_controls")
                 if def and def.visible_func() then visible[#visible + 1] = entry end
@@ -99,11 +101,11 @@ return { apply = function(plugin)
                 visible[#visible + 1] = entry
             end
         end
-        PluginActions.menuDrawn("reader_controls", tm, plugin_ids)
-        return visible
+        return visible, plugin_ids
     end
 
-    local function build_panel(tm)
+    local build_panel
+    function build_panel(tm)
         load_parts()
         local ui = tm.ui or reader()
         if not ui then return VerticalGroup:new{} end
@@ -121,17 +123,21 @@ return { apply = function(plugin)
         local p = { tm = tm, ui = ui, state = state, embedded = embedded, w = w, pad = pad, refs = refs, panel = panel }
         panel_controls(p)
         local entries = tm._reader_controls_embedded and {} or Buttons.visible(plugin.config, Settings.group(ui))
-        entries = visible_entries(tm, entries)
+        local plugin_ids
+        entries, plugin_ids = visible_entries(entries)
         local direct = { toc = true, bookmarks = true, search = true, vocabulary = true,
             page_browser = true, koreader_menu = true }
         local sections, first_section = {}
         for _i, entry in ipairs(entries) do
-            if entry.type == "reader_control" and not direct[entry.control] then
-                sections[entry.control] = true
-                first_section = first_section or entry.control
+            local section = entry.type == "reader_control" and not direct[entry.control] and entry.control
+                or PluginPanel.available(entry.quick_setting_id, "reader_controls") and entry.quick_setting_id
+            if section then
+                sections[section] = true
+                first_section = first_section or section
             end
         end
         if not sections[state.section] and not tm._reader_controls_embedded then state.section = first_section end
+        PluginActions.menuDrawn("reader_controls", tm, plugin_ids, state.section)
         local header_widgets = {}
         p.header_widgets = header_widgets
         if not tm._reader_controls_embedded then
@@ -147,6 +153,7 @@ return { apply = function(plugin)
         end
         local settings_page = state.section ~= "themes" and state.section ~= "profiles"
             and state.section ~= "book_info" and state.section ~= "book_switcher"
+            and not PluginActions.isPanel(state.section)
         local budget = math.max(Screen:scaleBySize(70), height - size(refs.bottom_tabs) - size(tm.footer)
             - (embedded and pager_height + size(refs.section_tabs) + section_gap or settings_page and pager_height or 0)
             - footer_padding - size(refs.footer_top_margin) - panel:getSize().h)
@@ -154,6 +161,10 @@ return { apply = function(plugin)
         p.pager_height, p.settings_page, p.budget = pager_height, settings_page, budget
         if state.section == "book_info" or state.section == "book_switcher" then
             return build_book_page(p)
+        end
+        if PluginActions.isPanel(state.section) then
+            -- After a failure it's no longer among the sections, so this opens another one.
+            return build_plugin_page(p) or build_panel(tm)
         end
         local descriptors, widgets = content(tm, state, ui), {}
         measure_rows(p, descriptors)

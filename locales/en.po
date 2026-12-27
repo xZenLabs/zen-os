@@ -8748,6 +8748,10 @@ msgstr "These ZenOS features failed to start: %1\nThe log has the details."
 msgid "This action is not available."
 msgstr "This action is not available."
 
+#: plugin_panel.lua:35
+msgid "This panel is not available."
+msgstr "This panel is not available."
+
 #. Type: message
 #. Context: local unavailable = record.kind == "pin" and _("This pinned page is no longer available.") or _("This annotation is no longer available.") if action == "delete" then
 #: annotation_viewer.lua:107

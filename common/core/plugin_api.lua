@@ -18,6 +18,7 @@ local M = {}
 ---@field spec table a copy of what the plugin passed
 ---@field failed table<string, boolean> functions left alone after an error, until refresh or a new registration
 ---@field defs table? what common/core/plugin_actions built from it
+---@field icon string? its resolved icon, likewise
 
 ---@alias ZenPluginSurface "controls"|"launcher"|"navbar"|"reader_controls"|"page_browser"|"home_strip"
 
@@ -31,6 +32,21 @@ local M = {}
 ---@field visible_func? fun(ctx: ZenPluginContext): boolean false hides it for now
 ---@field active_func? fun(ctx: ZenPluginContext): boolean true draws it switched on
 ---@field enabled_func? fun(ctx: ZenPluginContext): boolean false dims it
+
+---@class ZenPluginPanel shown in place of a built-in panel; either `build` or `rows`
+---@field id string
+---@field label string
+---@field icon? string
+---@field surfaces ("reader_controls"|"page_browser")[]
+---@field build? fun(ctx: ZenPluginContext): table a KOReader widget no larger than ctx.width x ctx.height
+---@field rows? fun(ctx: ZenPluginContext): ZenPluginRow[] settings drawn by ZenOS
+
+---@class ZenPluginRow
+---@field type "toggle"|"button"|"choice"
+---@field label string
+---@field value? any whether a toggle is on; the chosen item's value
+---@field items? (string|number|{ label: string, value: any })[] what a choice offers
+---@field callback fun(value?: any) gets the new value
 
 ---@class ZenPluginHomeItem
 ---@field id string
@@ -118,17 +134,28 @@ function M.list(kind, surface)
     return list
 end
 
--- Calls one of the item's own functions; an error is logged with its id and goes no further.
+-- Runs code of the item's plugin; an error is logged with its id and goes no further.
+---@param item ZenPluginItem
+---@param what string named in the log
+---@param run function
+---@param ... any
+---@return boolean ok
+---@return any a, any b, any c what the function returned
+function M.protect(item, what, run, ...)
+    local ok, a, b, c = xpcall(run, debug.traceback, ...)
+    if ok then return true, a, b, c end
+    logger.warn("Plugin item failed:", item.id, what, a)
+    return false
+end
+
+-- M.protect for one of the functions the item was registered with.
 ---@param item ZenPluginItem
 ---@param field string
 ---@param ... any
 ---@return boolean ok
----@return any a, any b, any c what the function returned
+---@return any a, any b, any c
 function M.call(item, field, ...)
-    local ok, a, b, c = xpcall(item.spec[field], debug.traceback, ...)
-    if ok then return true, a, b, c end
-    logger.warn("Plugin item failed:", item.id, field, a)
-    return false
+    return M.protect(item, field, item.spec[field], ...)
 end
 
 -- M.call for what a surface asks on every redraw: not asked again after an error.
@@ -169,16 +196,20 @@ local function status_items() return require("common/ui/status_bar_registry") en
 local function refresh_home() home_items().refresh() end
 local function refresh_status() status_items().refresh() end
 
-local function refresh_surfaces(spec)
+-- Forced where the item is the open panel, whose content the surface can't compare.
+local function refresh_surfaces(id, spec)
     local Actions = require("common/core/plugin_actions")
-    for surface in pairs(spec.surfaces) do M.queueRefresh(Actions.refresher(surface)) end
+    for surface in pairs(spec.surfaces) do
+        M.queueRefresh(Actions.refresher(surface), Actions.showsPanel(surface, id))
+    end
 end
 
 local ACTION_SURFACES = { controls = true, launcher = true, navbar = true, reader_controls = true,
     page_browser = true, home_strip = true }
+local PANEL_SURFACES = { reader_controls = true, page_browser = true }
 local ACTION_FUNCTIONS = { "hold_callback", "visible_func", "active_func", "enabled_func" }
 
--- Why the icon or surfaces of an action are refused; the surface list becomes a set.
+-- Why the icon or surfaces of a button are refused; the surface list becomes a set.
 local function check_placement(spec, known)
     if type(spec.surfaces) ~= "table" or #spec.surfaces == 0 then return "surfaces must be a list" end
     local surfaces = {}
@@ -207,9 +238,17 @@ local KINDS = {
             end
             return check_placement(spec, ACTION_SURFACES)
         end,
-        publish = function(_id, spec) refresh_surfaces(spec) end,
-        withdraw = function(_id, spec) refresh_surfaces(spec) end,
-        refresh = function(_id, spec) refresh_surfaces(spec) end,
+        publish = refresh_surfaces, withdraw = refresh_surfaces, refresh = refresh_surfaces,
+    },
+    panel = {
+        method = "Panel",
+        check = function(spec)
+            if (spec.build == nil) == (spec.rows == nil) then return "a panel needs either build or rows" end
+            local field = spec.build ~= nil and "build" or "rows"
+            if type(spec[field]) ~= "function" then return field .. " must be a function" end
+            return check_placement(spec, PANEL_SURFACES)
+        end,
+        publish = refresh_surfaces, withdraw = refresh_surfaces, refresh = refresh_surfaces,
     },
     home = {
         method = "HomeItem",
@@ -305,6 +344,8 @@ end
 ---@class ZenPluginApi
 ---@field registerAction fun(item: ZenPluginAction): boolean, string? false and the reason when refused
 ---@field unregisterAction fun(id: string): boolean whether it was registered
+---@field registerPanel fun(item: ZenPluginPanel): boolean, string?
+---@field unregisterPanel fun(id: string): boolean
 ---@field registerHomeItem fun(item: ZenPluginHomeItem): boolean, string?
 ---@field registerStatusItem fun(item: ZenPluginStatusItem): boolean, string?
 ---@field unregisterHomeItem fun(id: string): boolean

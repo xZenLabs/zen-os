@@ -57,6 +57,8 @@ return function(ctx)
                     self.ui:handleEvent(Event:new("GotoPage", page))
                 end
             end)
+        -- A plugin's panel that can't be shown.
+        if not panel then return self:_zenSelectTab(require("modules/reader/page_browser/tabs").fallback(_plugin_ref.config)) end
         self._zen_content_panel = panel
         self[1] = FrameContainer:new{
             width = self.dimen.w, height = self.dimen.h, padding = 0, margin = 0,

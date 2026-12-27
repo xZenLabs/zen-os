@@ -8,6 +8,7 @@ return function(ctx)
     local FrameContainer = require("ui/widget/container/framecontainer")
     local Blitbuffer = require("ffi/blitbuffer")
     local LineWidget = require("ui/widget/linewidget")
+    local PluginActions = require("common/core/plugin_actions")
     local Screen = require("device").screen
     local PageBrowserWidget = ctx.PageBrowserWidget
     local reset_thumbnail_cache = ctx.reset_thumbnail_cache
@@ -29,7 +30,7 @@ return function(ctx)
 
     local function is_content_tab(tab)
         return tab == "toc" or tab == "book_details" or tab == "book_switcher" or tab == "bookmarks"
-            or tab == "highlights" or tab == "annotations" or tab == "pins"
+            or tab == "highlights" or tab == "annotations" or tab == "pins" or PluginActions.isPanel(tab)
     end
 
     local function is_full_page(pbw)

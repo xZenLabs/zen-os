@@ -529,6 +529,7 @@ return {
         "Lay out the highlight color picker in columns, with a preview (Reader > Highlight > Color picker layout)",
         "Optionally split the top swipe down so each half opens Controls or Launcher, and turn off swipe right to go back (Interface > Gestures)",
         "Add buttons from other plugins to Controls, the Launcher, the navbar, reader controls, the page browser and Home, once their authors support it",
+        "Add panels from other plugins to reader controls and the page browser, once their authors support it",
         "Add ZenLabs creator credit (Zen Settings > About)",
         "Add Support ZenOS donation QR code (Zen Settings > About)",
         "Round the corners of QR code popups and show the address under the Hardcover token QR code",

@@ -30,7 +30,7 @@ function M.get(config)
     local function append(ids)
         for _i, id in ipairs(ids) do
             local builtin = defaults.tabs[id] ~= nil
-            if (builtin or PluginActions.isAction(id)) and not seen[id] then
+            if (builtin or PluginActions.isPlugin(id)) and not seen[id] then
                 order[#order + 1], seen[id] = id, true
                 if builtin and cfg.tabs[id] then enabled_count = enabled_count + 1 end
             end
@@ -44,11 +44,19 @@ function M.get(config)
     return cfg, enabled_count
 end
 
+-- The first of ours shown, for when a plugin's panel can't be.
+function M.fallback(config)
+    local cfg = M.get(config)
+    for _i, id in ipairs(cfg.tab_order) do
+        if cfg.tabs[id] and not PluginActions.isPlugin(id) then return id end
+    end
+end
+
 -- The plugin buttons users placed, those hidden for now or without their plugin included.
 function M.pluginIds(config)
     local cfg, ids = M.get(config), {}
     for _i, id in ipairs(cfg.tab_order) do
-        if PluginActions.isAction(id) and cfg.tabs[id] then ids[#ids + 1] = id end
+        if PluginActions.isPlugin(id) and cfg.tabs[id] then ids[#ids + 1] = id end
     end
     return ids
 end
@@ -69,13 +77,14 @@ function M.list(config, ui, include_disabled, extra_tab)
     }
     local entries, listed = {}, {}
     for _i, id in ipairs(cfg.tab_order) do
-        local label, action = labels[id], PluginActions.def(id, "page_browser")
+        local label, def = labels[id], PluginActions.def(id, "page_browser")
         listed[id] = true
         if include_disabled or cfg.tabs[id] or id == extra_tab then
             if label then
                 entries[#entries + 1] = { id = id, icon = label[1], text = label[2] }
-            elseif action and (include_disabled or action.visible_func()) then
-                entries[#entries + 1] = { id = id, icon = action.icon, text = action.label, action = action }
+            elseif def and (include_disabled or def.visible_func()) then
+                entries[#entries + 1] = { id = id, icon = def.icon, text = def.label, panel = def.panel,
+                    action = not def.panel and def or nil }
             end
         end
     end
@@ -95,7 +104,7 @@ function M.show(config, plugin, ui)
         local id = entry.id
         local function toggle()
             local _cfg, builtin_count = M.get(config)
-            if cfg.tabs[id] and not PluginActions.isAction(id) and builtin_count == 1 then return end
+            if cfg.tabs[id] and not PluginActions.isPlugin(id) and builtin_count == 1 then return end
             cfg.tabs[id] = not cfg.tabs[id]
             plugin:saveConfig()
         end

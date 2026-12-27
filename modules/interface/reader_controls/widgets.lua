@@ -4,8 +4,6 @@
 -- Reader controls part: tap targets, page dots and slider rows.
 return function(ctx)
     local UIManager = require("ui/uimanager")
-    local Widget = require("ui/widget/widget")
-    local Pager = require("common/ui/zen_pager")
     local InputContainer = require("ui/widget/container/inputcontainer")
 
     local GestureRange = require("ui/gesturerange")
@@ -17,11 +15,6 @@ return function(ctx)
         self.ges_events.TapSwatch = { GestureRange:new{ ges = "tap", range = self.dimen } }
     end
     function TapTarget:onTapSwatch() self.callback(); return true end
-
-    local Dots = Widget:extend{}
-    function Dots:paintTo(bb, x, y)
-        Pager.paint(bb, x, y, self.dimen.w, self.dimen.h, self.page, self.pages, "dots", nil, self.dot_size)
-    end
 
     local WidgetContainer = require("ui/widget/container/widgetcontainer")
     local SliderWidget = WidgetContainer:extend{}
@@ -44,5 +37,6 @@ return function(ctx)
         return false
     end
 
-    ctx.TapTarget, ctx.Dots, ctx.SliderWidget, ctx.SliderRow = TapTarget, Dots, SliderWidget, SliderRow
+    ctx.TapTarget, ctx.SliderWidget, ctx.SliderRow = TapTarget, SliderWidget, SliderRow
+    ctx.Dots = require("common/ui/zen_page_dots")
 end

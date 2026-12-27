@@ -235,7 +235,10 @@ return function(ctx)
             for i, entry in ipairs(entries) do
                 local tab, action = entry.id, entry.action
                 items[i] = { icon = icon_utils.resolveIcon(_icons_dir, entry.icon) or resolve_stock_icon(entry.icon), text = entry.text,
-                    callback = function() pbw:_zenSelectTab(tab) end }
+                    callback = function()
+                        if entry.panel then require("common/ui/plugin_panel").retry(tab) end
+                        pbw:_zenSelectTab(tab)
+                    end }
                 if action then
                     -- Runs over the open tab instead of replacing it.
                     items[i].dim = action.disabled_func()
@@ -257,13 +260,19 @@ return function(ctx)
                 math.floor((pbw.title_bar_h - pbw._zen_header_offset - size.h) / 2) }
             pbw._zen_tab_bar = tabs
             local open = setmetatable({ pbw = pbw }, { __mode = "v" })
-            PluginActions.drawn("page_browser", PageBrowserTabs.pluginIds(pbw._zen_plugin.config), function()
+            PluginActions.drawn("page_browser", PageBrowserTabs.pluginIds(pbw._zen_plugin.config), function(force)
                 local browser = open.pbw
                 if not browser or browser._zen_closed then return end
                 browser:_zenBuildHeaderTabs()
-                if browser._zenRebuildFocusLayout then browser:_zenRebuildFocusLayout() end
+                local open_tab = browser._zen_active_tab
+                if PluginActions.isPanel(open_tab) and (force
+                        or not require("common/ui/plugin_panel").available(open_tab, "page_browser")) then
+                    browser:updateLayout()
+                elseif browser._zenRebuildFocusLayout then
+                    browser:_zenRebuildFocusLayout()
+                end
                 UIManager:setDirty(browser, "ui")
-            end)
+            end, pbw._zen_active_tab)
             table.insert(pbw.title_bar, tabs)
             pbw._zen_header_buttons = { more_button }
             for i, cell in ipairs(tabs.cells) do

@@ -76,6 +76,15 @@ function TocRow:paintTo(bb, x, y)
 end
 
 function M.build(pbw, kind, width, height, on_navigate)
+    if require("common/core/plugin_actions").isPanel(kind) then
+        local state = pbw._zen_plugin_panel_state
+        if not state or state.id ~= kind then
+            state = { id = kind }
+            pbw._zen_plugin_panel_state = state
+        end
+        return require("common/ui/plugin_panel").build(kind, { surface = "page_browser", width = width, height = height,
+            fill = true, state = state, show_parent = pbw, close = function() pbw:onClose() end })
+    end
     if kind == "book_switcher" then
         local panel = require("modules/interface/app_launcher/book_switcher_page").buildReader{
             ui = pbw.ui, plugin = pbw._zen_plugin, width = width, height = height, fill = true,
