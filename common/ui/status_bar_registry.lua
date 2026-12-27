@@ -22,7 +22,7 @@ local function get_registry()
     return registry
 end
 
-local function refresh()
+function M.refresh()
     local FileManager = package.loaded["apps/filemanager/filemanager"]
     local file_manager = FileManager and FileManager.instance
     if file_manager and type(file_manager._updateStatusBar) == "function" then
@@ -59,14 +59,14 @@ function M.register(key, fetch, opts)
         label = type(opts.label) == "string" and opts.label or key,
         side = side,
     }
-    refresh()
+    M.refresh()
     return true
 end
 
 ---@param key string
 function M.unregister(key)
     get_registry()[key] = nil
-    refresh()
+    M.refresh()
 end
 
 function M.install()

@@ -186,6 +186,8 @@ local HANDLERS = {
         close_zen_standalone_views(self._zen_shared)
         local cache = package.loaded["common/data/docprops_cache"]
         if cache then cache.close() end
+        local plugin_api = package.loaded["common/core/plugin_api"]
+        if plugin_api then plugin_api.releaseUI(self.ui) end
     end,
 }
 
@@ -290,8 +292,12 @@ function M.install(ZenUI, boot)
         local ok_um, UIManager = pcall(require, "ui/uimanager")
         local ok_ev, Event = pcall(require, "ui/event")
         if ok_um and ok_ev then
-            UIManager:broadcastEvent(Event:new("ZenUIReady"))
-            UIManager:broadcastEvent(Event:new("ZenOSReady"))
+            for _i, name in ipairs({ "ZenUIReady", "ZenOSReady" }) do
+                local event = Event:new(name)
+                UIManager:broadcastEvent(event)
+                -- Not shown yet, so the broadcast misses the plugins started before this one.
+                if self.ui and self.ui.handleEvent then self.ui:handleEvent(event) end
+            end
         end
     end
 

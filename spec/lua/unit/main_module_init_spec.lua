@@ -48,6 +48,7 @@ describe("ZenOS module initialization", function()
             ["common/core/i18n"] = { install = noop },
             ["common/core/recovery"] = { startBoot = noop },
             ["common/ui/status_bar_registry"] = { install = noop },
+            ["common/core/plugin_api"] = { install = noop },
             ["ui/widget/container/widgetcontainer"] = { extend = function(_self, spec) return spec end },
             ["config/manager"] = { load = function() return {} end, register = noop },
             ["modules/providers"] = providers,

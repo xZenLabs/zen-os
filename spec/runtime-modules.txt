@@ -39,6 +39,7 @@ common/core/on_require.lua|unit
 common/core/optional_provider.lua|unit
 common/core/package_install.lua|unit
 common/core/paths.lua|unit
+common/core/plugin_api.lua|unit
 common/core/plugin_root.lua|unit
 common/core/crash_marker.lua|unit
 common/core/recovery.lua|unit

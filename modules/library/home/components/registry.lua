@@ -689,7 +689,7 @@ function M.normalizeRows(rows, default_order, default_enabled)
     return rows
 end
 
-local function refresh()
+function M.refresh()
     if refresh_callback then
         pcall(refresh_callback)
     end
@@ -724,7 +724,7 @@ function M.register(id, build, opts)
             or type(opts.size) == "number") and opts.size or nil,
         build = build,
     }
-    refresh()
+    M.refresh()
     return true
 end
 
@@ -732,7 +732,7 @@ end
 function M.unregister(id)
     if external_by_id[id] == nil then return end
     external_by_id[id] = nil
-    refresh()
+    M.refresh()
 end
 
 function M.setRefreshCallback(callback)

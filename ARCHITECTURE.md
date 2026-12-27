@@ -219,7 +219,8 @@ ZenOS keeps no `__ZEN*` globals besides the public ones below and three that an 
 Other plugins and user patches rely on these. They keep their names and their meaning.
 
 - Globals `__ZENOS_REGISTER_HOME_ITEM`, `__ZENOS_UNREGISTER_HOME_ITEM`, `__ZENOS_REGISTER_STATUS_ITEM` and `__ZENOS_UNREGISTER_STATUS_ITEM`, each with a `__ZEN_UI_*` alias, `__ZENOS_BUILD_STATUS_ROW` (no alias) and `__ZEN_UI_LIBRARY_FONT_CFG`. The registration functions are installed while `main.lua` loads, before any feature, so they exist even when the feature that draws the items loads later.
-- The events `ZenOSReady` and `ZenUIReady`.
+- The global `__ZENOS_API`, from `common/core/plugin_api.lua`: `version`, and `forPlugin(plugin)`, which returns the functions a plugin registers its items with. A change that would break a plugin written for version 1 raises `version`; new optional fields don't. Ids are saved in users' settings as `<kind>:<plugin name>.<local id>`, so that format stays. ZenOS holds registrations per FileManager or ReaderUI and lets go of them when it closes (`releaseUI`); placements stay in the config while a plugin is away.
+- The events `ZenOSReady` and `ZenUIReady`, sent to the window stack and to the FileManager or ReaderUI being built.
 - Dispatcher action ids, which start with `zen_ui_`, and the menu tab id `zen_ui`.
 - The keys in `config.features`, and the ids of Home widgets.
 - `loaded_plugins.zen_ui` in KOReader's plugin loader, an alias of the plugin instance.

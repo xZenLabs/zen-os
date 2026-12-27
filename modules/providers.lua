@@ -8,6 +8,7 @@ return {
     bluetooth = "modules/interface/bluetooth/bluetooth",
     bluetooth_kindle = "modules/interface/bluetooth/adapters/kindle",
     entry_action = "modules/interface/app_launcher/entry_action",
+    home_items = "modules/library/home/components/registry",
     incognito_mode = "modules/system/incognito_mode",
     kindle_hid = "modules/interface/bluetooth/adapters/kindle_hid",
     kindle_library = "modules/library/integrations/kindle_library",

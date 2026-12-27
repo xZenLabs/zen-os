@@ -1053,6 +1053,22 @@ describe("ZenOS main lifecycle", function()
                 assert.is_function(rawget(_G, "__ZENOS_" .. name), name)
                 assert.equals(rawget(_G, "__ZENOS_" .. name), rawget(_G, "__ZEN_UI_" .. name), name)
             end
+            assert.equals(1, rawget(_G, "__ZENOS_API").version)
+        end)
+
+        it("tells the plugins of its own host it is ready, and drops what they registered on close", function()
+            start()
+            local host, heard = file_manager(), {}
+            host.handleEvent = function(_self, event) heard[#heard + 1] = event.handler end
+            local plugin = open(host)
+            assert.same({ "onZenUIReady", "onZenOSReady" }, heard)
+
+            local other = { name = "weather", ui = host }
+            local zen = rawget(_G, "__ZENOS_API").forPlugin(other)
+            local spec = { id = "now", label = "Now", fetch = function() end }
+            assert.is_true(zen.registerStatusItem(spec))
+            plugin:onCloseWidget()
+            assert.is_false(zen.registerStatusItem(spec))
         end)
 
         it("announces itself under both names, to each host", function()

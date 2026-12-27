@@ -220,6 +220,7 @@ end
 -- The `__ZEN*` globals that stay real (ARCHITECTURE.md > State): read from outside ZenOS, or shared
 -- with older copies of it in the same process. Everything else ZenOS shares is a common/core/state field.
 M.public_globals = {
+    __ZENOS_API = true,
     __ZENOS_REGISTER_HOME_ITEM = true, __ZENOS_UNREGISTER_HOME_ITEM = true,
     __ZEN_UI_REGISTER_HOME_ITEM = true, __ZEN_UI_UNREGISTER_HOME_ITEM = true,
     __ZENOS_REGISTER_STATUS_ITEM = true, __ZENOS_UNREGISTER_STATUS_ITEM = true,
