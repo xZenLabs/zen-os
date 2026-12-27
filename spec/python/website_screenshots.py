@@ -55,7 +55,8 @@ ICON_PACK_SESSIONS = {
     "fluent_icons": "zen-fluent-color",
 }
 # "stock" runs KOReader with ZenOS disabled; "accent" adds an accent color to the default icons.
-SESSIONS = ("general", "reader", "accent", "stock", *ICON_PACK_SESSIONS)
+# "plugin" adds the plugin API guide's example plugin, with its timer running.
+SESSIONS = ("general", "reader", "accent", "stock", "plugin", *ICON_PACK_SESSIONS)
 # Optional profile books outside the twelve, staged apart from the Library.
 EXTRA_ROLES = ("map", "footnotes")
 EXPECTED_IDS = frozenset((
@@ -75,7 +76,16 @@ EXPECTED_IDS = frozenset((
     "reader_highlight_colors", "reader_highlight_saved", "reader_pin_map", "reader_footnote",
     "navbar_crop_labels", "navbar_crop_icons", "navbar_crop_text",
     "navbar_crop_filled", "navbar_crop_underline", "navbar_crop_text_filled",
+    "plugin_controls", "plugin_home", "plugin_reader_panel", "plugin_reader_clock", "plugin_page_browser",
 ))
+EXAMPLE_PLUGIN = REPO_ROOT / "docs" / "examples" / "exampletimer.koplugin"
+PLUGIN_ITEMS = {
+    name: f"{kind}:exampletimer.{name}"
+    for name, kind in (
+        ("toggle", "action"), ("extend", "action"), ("settings", "panel"), ("clock", "panel"),
+        ("card", "home"), ("left", "status"),
+    )
+}
 SHOWCASE_BOOK_COUNT = 12
 SHOWCASE_PLACEHOLDER_COUNT = SHOWCASE_BOOK_COUNT
 SHOWCASE_NAVBAR_STATES = {
@@ -1130,6 +1140,51 @@ def third_party_plugins(runtime: Path) -> list[str]:
     return sorted((names - stock - {"zen_ui_test_driver"}) | {"zenos"}) if stock else ["zenos"]
 
 
+def _seed_example_plugin(ko_home: Path, zen_config: dict[str, object]) -> None:
+    """Installs the example plugin and turns its items on, as a user would."""
+    item = PLUGIN_ITEMS
+    shutil.copytree(EXAMPLE_PLUGIN, ko_home / "plugins" / EXAMPLE_PLUGIN.name)
+    zen_config["features"]["reader_controls"] = True
+    controls = zen_config["quick_settings"]
+    controls["button_order"] = ["wifi", "night", item["toggle"], item["extend"], "zen", "restart", "sleep"]
+    controls["show_buttons"].update({item["toggle"]: True, item["extend"]: True, "rotate": False})
+    zen_config["navbar"].update({
+        "show_labels": True, "next_custom_id": 1, "tab_order": ["books", "home", "ct_1"],
+        "show_tabs": {"books": True, "home": True, "ct_1": True},
+        "custom_tabs": [{"id": "ct_1", "type": "quick_setting", "label": "Timer", "quick_setting_id": item["toggle"]}],
+    })
+    zen_config["status_bar"]["right_order"] = [item["left"], "wifi", "battery"]
+    entries = [
+        {"id": f"reader_{name}", "type": "reader_control", "control": name}
+        for name in ("book_info", "font")
+    ] + [
+        {"id": f"app_{name}", "type": "quick_setting", "label": "", "label_auto": True, "quick_setting_id": item[name]}
+        for name in ("toggle", "extend", "settings", "clock")
+    ]
+    zen_config["reader_controls"] = {
+        "buttons_initialized": True, "annotations_merged": True, "contrast_split": True, "menu_buttons_added": True,
+        "book_switcher_added": True, "book_info_actions": True, "entries": entries, "next_id": 5,
+    }
+    tabs = [item[name] for name in ("toggle", "extend", "settings", "clock")]
+    zen_config["page_browser"] = {
+        "tab_order": ["browser", "toc", *tabs], "tabs": {"highlights": False, **dict.fromkeys(tabs, True)},
+    }
+    _write_lua(ko_home / "settings" / "ZenOS" / "home.lua", {"version": 1, "presets": {}, "settings": {
+        "show_status_bar": True,
+        "rows": {
+            "capacity_units": 10, "layout_schema_version": 2, "order": ["featured", item["card"], "strip"],
+            "enabled": {"featured": True, item["card"]: True, "strip": True},
+        },
+        "modules": {"featured": {"show_status_bar": False}, "strip": {"count": 4, "interactive": True, "controls": {
+            "enabled": True, "order": ["recent", "search", "ct_1"], "labels": {}, "next_custom_id": 1,
+            "show_buttons": {"recent": True, "search": True, "ct_1": True},
+            "custom_buttons": [
+                {"id": "ct_1", "type": "quick_setting", "label": "Timer", "quick_setting_id": item["toggle"]},
+            ],
+        }}},
+    }})
+
+
 def seed_showcase(
     ko_home: Path,
     books: Sequence[StagedBook],
@@ -1138,6 +1193,7 @@ def seed_showcase(
     accent_color: str | None = None,
     inherit_settings: bool = True,
     stock: bool = False,
+    example_plugin: bool = False,
 ) -> None:
     # Without inheritance the baseline files do not exist, so only the overrides are written.
     baseline = runtime if inherit_settings else ko_home / "no-baseline"
@@ -1172,6 +1228,8 @@ def seed_showcase(
             "accent_enabled": True, "accent_color": accent_color, "accent_opacity": 100,
         })
         zen_config["navbar"]["active_tab_use_accent"] = True
+    if example_plugin:
+        _seed_example_plugin(ko_home, zen_config)
     _write_merged_lua(
         runtime,
         baseline / "settings.reader.lua",
@@ -1525,6 +1583,8 @@ class CaptureWorkflow:
     def _reset(self, driver: ZenDriver, session: str) -> None:
         if session == "stock":
             return
+        if session == "plugin" and driver.reader_state().get("reader", {}).get("open"):
+            session = "reader"
         _require_ok(driver.command("reset_showcase_ui", session=session), "reset showcase UI")
 
     def _reader_at_showcase_page(self, driver: ZenDriver, book: StagedBook) -> None:
@@ -1573,6 +1633,9 @@ class CaptureWorkflow:
     ) -> None:
         action = scenario.action
         options = scenario.options
+        if action == "example_plugin":
+            self._example_plugin(driver, scenario, books)
+            return
         expected_navbar = None
         if scenario.session not in ("reader", "stock"):
             navbar_mode = str(options.get("navbar", "default"))
@@ -2078,6 +2141,43 @@ class CaptureWorkflow:
             return
         raise CaptureError(f"unsupported scenario action: {action}")
 
+    def _example_plugin(self, driver: ZenDriver, scenario: Scenario, books: Sequence[StagedBook]) -> None:
+        """The library scenarios must come before the ones that open a book."""
+        view, item = scenario.options["view"], PLUGIN_ITEMS[str(scenario.options.get("item", "toggle"))]
+        if view == "controls":
+            _require_ok(driver.command("menu_tab_layout", tab_id="quicksettings"), scenario.id)
+            return
+        if view == "home":
+            _require_ok(driver.command("show_home"), scenario.id)
+            _wait_for(
+                lambda: driver.command("home_state"),
+                lambda value: value.get("home", {}).get("active") is True
+                and "25 minutes left" in value["home"].get("visible_texts", []),
+                "timer on Home",
+            )
+            return
+        self._reader_at_showcase_page(driver, self._role(books, "reader"))
+        if view == "reader_controls":
+            _require_ok(driver.command("reader_controls", action="open"), scenario.id)
+            _wait_for(lambda: driver.command("reader_controls"), lambda value: not value.get("locked"), scenario.id)
+            name = str(scenario.options["item"])
+            _require_ok(driver.command("reader_controls", action="choose", id=f"app_{name}", tap=True), scenario.id)
+            return
+        _require_ok(driver.command("activate_reader_control", name="page_browser"), scenario.id)
+        state = _wait_for(
+            lambda: driver.command("page_browser_state"), lambda value: value.get("ok") is True, "Page Browser",
+        )["page_browser"]
+        tabs = state["header_tabs"]
+        count = len(state["header_icons"]) - 2
+        index = 2 + ("toggle", "extend", "settings", "clock").index(str(scenario.options["item"]))
+        _require_ok(driver.command(
+            "send_gesture", ges="tap", x=tabs["x"] + tabs["w"] * (index + 0.5) / count, y=tabs["y"] + tabs["h"] / 2,
+        ), scenario.id)
+        _wait_for(
+            lambda: driver.command("page_browser_state"),
+            lambda value: value["page_browser"]["active_tab"] == item, scenario.id,
+        )
+
     def _open_book(self, driver: ZenDriver, book: StagedBook) -> None:
         """Opens book, closing another open one first: books open from the Library."""
         def opened(value: dict[str, object]) -> bool:
@@ -2226,6 +2326,7 @@ class CaptureWorkflow:
             accent_color=scenarios[0].options.get("accent_color"),
             inherit_settings=self.inherit_settings,
             stock=session == "stock",
+            example_plugin=session == "plugin",
         )
         socket_path = root / f"{session}.sock"
         scale = window_scale()  # 1 for hidden (offscreen) windows, 2 on a Retina desktop
@@ -2274,6 +2375,8 @@ class CaptureWorkflow:
                 and value["home"].get("pending_covers") == 0,
                 "startup Home covers",
             )
+            if session == "plugin":
+                _require_ok(driver.command("menu_tab_layout", button_id=PLUGIN_ITEMS["toggle"]), "start the timer")
             for scenario in scenarios:
                 self._capture_one(driver, scenario, books)
         finally:

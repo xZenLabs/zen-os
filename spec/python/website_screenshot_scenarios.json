@@ -614,5 +614,58 @@
     "docs": [
       "docs/reader.md"
     ]
+  },
+  {
+    "id": "plugin_controls",
+    "group": "menus",
+    "session": "plugin",
+    "action": "example_plugin",
+    "view": "controls",
+    "docs": [
+      "docs/plugin-api.md"
+    ]
+  },
+  {
+    "id": "plugin_home",
+    "group": "home",
+    "session": "plugin",
+    "action": "example_plugin",
+    "view": "home",
+    "docs": [
+      "docs/plugin-api.md"
+    ]
+  },
+  {
+    "id": "plugin_reader_panel",
+    "group": "reader",
+    "session": "plugin",
+    "action": "example_plugin",
+    "view": "reader_controls",
+    "item": "settings",
+    "docs": [
+      "docs/plugin-api.md"
+    ]
+  },
+  {
+    "id": "plugin_reader_clock",
+    "group": "reader",
+    "session": "plugin",
+    "action": "example_plugin",
+    "view": "reader_controls",
+    "item": "clock",
+    "docs": [
+      "docs/plugin-api.md"
+    ]
+  },
+  {
+    "id": "plugin_page_browser",
+    "group": "reader",
+    "session": "plugin",
+    "action": "example_plugin",
+    "view": "page_browser",
+    "item": "settings",
+    "docs": [
+      "docs/plugin-api.md"
+    ]
   }
 ]

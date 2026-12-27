@@ -21,11 +21,11 @@ pytestmark = pytest.mark.skipif(
 
 ROOT = Path(__file__).resolve().parents[3]
 ARTIFACTS = ROOT / "spec" / ".artifacts" / "plugin-api"
-EXAMPLE = ROOT / "docs" / "examples" / "focustimer.koplugin"
-TOGGLE, EXTEND = "action:focustimer.toggle", "action:focustimer.extend"
+EXAMPLE = ROOT / "docs" / "examples" / "exampletimer.koplugin"
+TOGGLE, EXTEND = "action:exampletimer.toggle", "action:exampletimer.extend"
 
-SETTINGS, CLOCK = "panel:focustimer.settings", "panel:focustimer.clock"
-CARD, LEFT = "home:focustimer.card", "status:focustimer.left"
+SETTINGS, CLOCK = "panel:exampletimer.settings", "panel:exampletimer.clock"
+CARD, LEFT = "home:exampletimer.card", "status:exampletimer.left"
 
 CONFIG = f"""return {{
   updater = {{ update_auto_check = false }},
@@ -38,7 +38,7 @@ CONFIG = f"""return {{
     show_labels = true, next_custom_id = 1,
     tab_order = {{ 'books', 'home', 'ct_1' }},
     show_tabs = {{ books = true, home = true, ct_1 = true }},
-    custom_tabs = {{ {{ id = 'ct_1', type = 'quick_setting', label = 'Focus', label_auto = false,
+    custom_tabs = {{ {{ id = 'ct_1', type = 'quick_setting', label = 'Timer', label_auto = false,
       quick_setting_id = '{TOGGLE}' }} }},
   }},
   status_bar = {{ right_order = {{ '{LEFT}', 'battery' }} }},
@@ -74,7 +74,7 @@ HOME = f"""return {{ version = 1, presets = {{}}, settings = {{
   modules = {{ strip = {{ count = 4, interactive = true, controls = {{
     enabled = true, order = {{ 'recent', 'ct_1' }}, show_buttons = {{ recent = true, ct_1 = true }},
     labels = {{}}, next_custom_id = 1,
-    custom_buttons = {{ {{ id = 'ct_1', type = 'quick_setting', label = 'Focus', quick_setting_id = '{TOGGLE}' }} }},
+    custom_buttons = {{ {{ id = 'ct_1', type = 'quick_setting', label = 'Timer', quick_setting_id = '{TOGGLE}' }} }},
   }} }} }},
 }} }}
 """
@@ -124,7 +124,7 @@ def _emulator(config: str = CONFIG, broken: bool = False):
             try:
                 wait_for_socket(root / "driver.sock")
                 driver = ZenDriver(root / "driver.sock")
-                assert driver.plugin_loaded("focustimer")
+                assert driver.plugin_loaded("exampletimer")
                 yield driver, book
             finally:
                 stop(process)
@@ -173,12 +173,12 @@ def test_plugin_items_in_the_library() -> None:
         driver.command("show_home")
         home = _wait_command(driver, "home_state", lambda r: r["home"]["active"])["home"]
         assert home["strip_control_count"] == 2
-        assert "Focus timer is off" in home["visible_texts"]
+        assert "Timer is off" in home["visible_texts"]
         assert driver.command("activate_home_target", key="strip-control:ct_1")["ok"]
         _wait_command(driver, "home_state", lambda r: "25 minutes left" in r["home"]["visible_texts"])
         _shot(driver, "home-on")
         assert driver.command("activate_navbar_tab", id="ct_1")["ok"]
-        state = _wait_command(driver, "home_state", lambda r: "Focus timer is off" in r["home"]["visible_texts"])
+        state = _wait_command(driver, "home_state", lambda r: "Timer is off" in r["home"]["visible_texts"])
         assert state["home"]["active_tab_id"] == "home"
         _shot(driver, "home-off")
 

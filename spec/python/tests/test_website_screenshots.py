@@ -112,9 +112,9 @@ def _color_cover_epub(
         archive.writestr("OPS/cover.png", cover.getvalue())
 
 
-def test_catalog_is_the_canonical_54_image_inventory() -> None:
+def test_catalog_is_the_canonical_59_image_inventory() -> None:
     catalog = load_catalog()
-    assert len(catalog) == 54
+    assert len(catalog) == 59
     assert {scenario.id for scenario in catalog} == EXPECTED_IDS
     assert [scenario.id for scenario in catalog if scenario.id.startswith("page_browser")] == [
         "page_browser_grid", "page_browser_carousel"

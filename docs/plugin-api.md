@@ -89,7 +89,7 @@ ZenOS draws the settings, splits them into pages, and handles keys:
 ```lua
 zen.registerPanel{
     id = "settings",
-    label = _("Focus timer settings"),
+    label = _("Timer settings"),
     surfaces = { "reader_controls", "page_browser" },
     rows = function(ctx)
         return {
@@ -124,7 +124,7 @@ Return a KOReader widget no larger than `ctx.width` x `ctx.height`; a larger one
 ```lua
 zen.registerHomeItem{
     id = "card",
-    label = _("Focus timer"),
+    label = _("Timer"),
     size = "m",
     build = function(ctx) return widget end,
 }
@@ -137,7 +137,7 @@ zen.registerHomeItem{
 ```lua
 zen.registerStatusItem{
     id = "left",
-    label = _("Focus timer"),
+    label = _("Timer"),
     side = "right",
     fetch = function() return icon, text, color end,
 }
@@ -169,7 +169,7 @@ Don't keep `ctx` for later. When something changes outside a callback, such as a
 ## When something goes wrong
 
 - A `register` function returns `true`, or `false` and the reason. Refusals are also logged.
-- Errors in your functions are caught and logged with the item's full ID, such as `action:focustimer.toggle`. Search KOReader's `crash.log` for `Plugin item failed`.
+- Errors in your functions are caught and logged with the item's full ID, such as `action:exampletimer.toggle`. Search KOReader's `crash.log` for `Plugin item failed`.
 - A failing state function or `fetch` isn't called again until you call `zen.refresh(id)` or register the item again. A failing panel closes, and a ZenOS panel opens in its place; tapping it tries again.
 
 ## Versions
@@ -180,24 +180,40 @@ The older `__ZENOS_REGISTER_HOME_ITEM` and `__ZENOS_REGISTER_STATUS_ITEM` global
 
 ## Full example
 
-Focus timer is a reading timer with two buttons, two panels, a Home widget, and a status bar item. To try it, make a folder named `focustimer.koplugin` in KOReader's `plugins` folder, add these two files, and restart KOReader. They are also [on GitHub](https://github.com/xZenLabs/zen-os/tree/dev/docs/examples/focustimer.koplugin).
+Example Timer is a simple timer with two buttons, two panels, a Home widget, and a status bar item. To try it, make a folder named `exampletimer.koplugin` in KOReader's `plugins` folder, add the two files under [The code](#the-code), and restart KOReader. They are also [on GitHub](https://github.com/xZenLabs/zen-os/tree/dev/docs/examples/exampletimer.koplugin).
 
 To keep it short, the time left updates when ZenOS redraws, not every second, and nothing rings at the end.
+
+This is what it looks like with the timer running and every item turned on. In Controls, on Home, and in the navbar and status bar:
+
+![Controls with the timer switched on and a +5 min button](/images/zen_os/plugin_controls.webp)
+![Home with the time left as a widget, in the status bar, and as a book strip button](/images/zen_os/plugin_home.webp)
+
+The settings panel, drawn by ZenOS from `rows`, and the clock panel, a widget from `build`, in Reader controls:
+
+![Timer settings in Reader controls](/images/zen_os/plugin_reader_panel.webp)
+![Timer clock with a Stop button in Reader controls](/images/zen_os/plugin_reader_clock.webp)
+
+The same settings panel in the page browser:
+
+![Timer settings in the page browser](/images/zen_os/plugin_page_browser.webp)
+
+### The code
 
 `_meta.lua`:
 
 ```lua
 local _ = require("gettext")
 return {
-    fullname = _("Focus timer"),
-    description = _("A reading timer in the places ZenOS lets plugins into."),
+    fullname = _("Example Timer"),
+    description = _("Shows everything a plugin can add to ZenOS, with a simple timer."),
 }
 ```
 
 `main.lua`:
 
 ```lua
--- Focus timer: a small example of everything a plugin can add to ZenOS (docs/plugin-api.md).
+-- Example Timer: one of everything a plugin can add to ZenOS (docs/plugin-api.md).
 
 local InfoMessage = require("ui/widget/infomessage")
 local UIManager = require("ui/uimanager")
@@ -207,22 +223,22 @@ local _ = require("gettext")
 -- KOReader makes one plugin instance for the library and another for each book, so what they share lives here.
 local timer = { minutes = 25, show_seconds = false, ends_at = nil }
 
-local FocusTimer = WidgetContainer:extend{ name = "focustimer" }
+local ExampleTimer = WidgetContainer:extend{ name = "exampletimer" }
 
 local function minutes_left()
     return timer.ends_at and math.max(0, math.ceil((timer.ends_at - os.time()) / 60)) or nil
 end
 
-function FocusTimer:init()
+function ExampleTimer:init()
     self:registerWithZenOS()
 end
 
 -- ZenOS may load after this plugin; registering twice only replaces.
-function FocusTimer:onZenOSReady()
+function ExampleTimer:onZenOSReady()
     self:registerWithZenOS()
 end
 
-function FocusTimer:registerWithZenOS()
+function ExampleTimer:registerWithZenOS()
     local api = rawget(_G, "__ZENOS_API")
     if not api then return end -- no ZenOS, or one before 5.0.0
     local zen = api.forPlugin(self)
@@ -230,8 +246,8 @@ function FocusTimer:registerWithZenOS()
 
     zen.registerAction{
         id = "toggle",
-        label = _("Focus timer"),
-        icon = "history",
+        label = _("Timer"),
+        icon = "timer",
         surfaces = { "controls", "launcher", "navbar", "reader_controls", "page_browser", "home_strip" },
         callback = function(ctx)
             self:setRunning(not timer.ends_at)
@@ -247,7 +263,7 @@ function FocusTimer:registerWithZenOS()
 
     zen.registerAction{
         id = "extend",
-        label = _("Add 5 minutes"),
+        label = _("+5 min"),
         icon = "plus",
         surfaces = { "controls", "launcher", "reader_controls", "page_browser" },
         callback = function(ctx)
@@ -261,7 +277,7 @@ function FocusTimer:registerWithZenOS()
     -- Settings drawn by ZenOS. It asks for the rows again after each change.
     zen.registerPanel{
         id = "settings",
-        label = _("Focus timer settings"),
+        label = _("Timer settings"),
         icon = "settings_cog",
         surfaces = { "reader_controls", "page_browser" },
         rows = function(_ctx)
@@ -281,15 +297,15 @@ function FocusTimer:registerWithZenOS()
     -- A widget of its own, no larger than ctx.width x ctx.height.
     zen.registerPanel{
         id = "clock",
-        label = _("Focus timer"),
-        icon = "history",
+        label = _("Timer"),
+        icon = "settings_clock_outline",
         surfaces = { "reader_controls", "page_browser" },
         build = function(ctx) return self:buildClock(ctx) end,
     }
 
     zen.registerStatusItem{
         id = "left",
-        label = _("Focus timer"),
+        label = _("Timer"),
         side = "right",
         fetch = function()
             local left = minutes_left()
@@ -299,13 +315,13 @@ function FocusTimer:registerWithZenOS()
 
     zen.registerHomeItem{
         id = "card",
-        label = _("Focus timer"),
+        label = _("Timer"),
         size = "xs",
         build = function(ctx) return self:buildCard(ctx) end,
     }
 end
 
-function FocusTimer:buildCard(ctx)
+function ExampleTimer:buildCard(ctx)
     local CenterContainer = require("ui/widget/container/centercontainer")
     local Font = require("ui/font")
     local Geom = require("ui/geometry")
@@ -314,14 +330,14 @@ function FocusTimer:buildCard(ctx)
     return CenterContainer:new{
         dimen = Geom:new{ w = ctx.width, h = ctx.height },
         TextWidget:new{
-            text = left and left .. " " .. _("minutes left") or _("Focus timer is off"),
+            text = left and left .. " " .. _("minutes left") or _("Timer is off"),
             face = Font:getFace("cfont", 18),
             max_width = ctx.width,
         },
     }
 end
 
-function FocusTimer:buildClock(ctx)
+function ExampleTimer:buildClock(ctx)
     local Button = require("ui/widget/button")
     local Font = require("ui/font")
     local Size = require("ui/size")
@@ -355,15 +371,15 @@ function FocusTimer:buildClock(ctx)
 end
 
 -- Tells ZenOS what changed; it redraws only what is on screen, once.
-function FocusTimer:refreshAll()
+function ExampleTimer:refreshAll()
     if not self.zen then return end
     for _i, id in ipairs{ "toggle", "extend", "left", "card", "settings", "clock" } do self.zen.refresh(id) end
 end
 
-function FocusTimer:setRunning(running)
+function ExampleTimer:setRunning(running)
     timer.ends_at = running and os.time() + timer.minutes * 60 or nil
     self:refreshAll()
 end
 
-return FocusTimer
+return ExampleTimer
 ```

@@ -3,6 +3,6 @@
 
 local _ = require("gettext")
 return {
-    fullname = _("Focus timer"),
-    description = _("A reading timer in the places ZenOS lets plugins into."),
+    fullname = _("Example Timer"),
+    description = _("Shows everything a plugin can add to ZenOS, with a simple timer."),
 }
