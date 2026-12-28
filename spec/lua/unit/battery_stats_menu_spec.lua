@@ -50,6 +50,30 @@ describe("standalone battery stats", function()
         for _i, name in ipairs(names) do package.loaded[name] = originals[name] end
     end)
 
+    it("translates the hour unit of the hourly rates", function()
+        local names = {
+            "gettext", "modules/settings/battery_stats_menu", "common/battery_stats", "datetime",
+        }
+        local originals = {}
+        for _i, name in ipairs(names) do originals[name] = package.loaded[name] end
+        ZenSpec.replace("gettext", setmetatable({
+            pgettext = function(context, text) return context == "Time" and text == "h" and "год" or text end,
+        }, { __call = function(_self, text) return text end }))
+        ZenSpec.replace("common/battery_stats", {
+            snapshot = function() return {
+                samples = 1,
+                usage = { overall = 0.5, awake_time = 0, asleep_time = 0 },
+            } end,
+        })
+        ZenSpec.replace("datetime", { secondsToClockDuration = function() return "0s" end })
+        ZenSpec.unload("modules/settings/battery_stats_menu")
+
+        local usage = require("modules/settings/battery_stats_menu").buildItems()[2]
+        assert.are.equal("Used per hour: 0.50%/год", usage.sub_item_table[1].text)
+
+        for _i, name in ipairs(names) do package.loaded[name] = originals[name] end
+    end)
+
     it("shows an archive failure and leaves the menu unchanged", function()
         local names = {
             "modules/settings/battery_stats_menu", "common/battery_stats", "datetime",

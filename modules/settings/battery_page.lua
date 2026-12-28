@@ -33,6 +33,13 @@ local PresetStore    = require("config/preset_store")
 local _              = require("gettext")
 local T              = require("ffi/util").template
 
+local function time_unit(unit)
+    if type(_) == "table" and type(_.pgettext) == "function" then
+        return _.pgettext("Time", unit)
+    end
+    return _(unit)
+end
+
 local Screen = Device.screen
 local function s(n) return Screen:scaleBySize(n) end
 
@@ -154,9 +161,9 @@ local function rate(v)
     if not v then return "–" end
     if options.unit == "mah" and full_mah and full_mah > 0 then
         local m = v * full_mah / 100
-        return string.format(m < 1 and "%.2f mAh/h" or m < 10 and "%.1f mAh/h" or "%.0f mAh/h", m)
+        return string.format(m < 1 and "%.2f mAh/" or m < 10 and "%.1f mAh/" or "%.0f mAh/", m) .. time_unit("h")
     end
-    return string.format(v < 0.1 and "%.3f %%/h" or v < 10 and "%.2f %%/h" or "%.1f %%/h", v)
+    return string.format(v < 0.1 and "%.3f %%/" or v < 10 and "%.2f %%/" or "%.1f %%/", v) .. time_unit("h")
 end
 
 --- Long times in hours ("118 h"), short ones as "2 h 15 min".
@@ -684,16 +691,16 @@ function BatteryPage:_showMenu()
     if items[#items] then items[#items].separator = true end
     items[#items + 1] = {
         text = _("Use per hour in"),
-        mandatory_func = function() return options.unit == "mah" and "mAh/h" or "%/h" end,
+        mandatory_func = function() return (options.unit == "mah" and "mAh/" or "%/") .. time_unit("h") end,
         sub_item_table = {
             {
-                text = "%/h",
+                text = "%/" .. time_unit("h"),
                 radio = true,
                 checked_func = function() return options.unit ~= "mah" end,
                 callback = function() options.unit = "pct"; save_options() end,
             },
             {
-                text = "mAh/h",
+                text = "mAh/" .. time_unit("h"),
                 radio = true,
                 enabled_func = function() return full_mah ~= nil and full_mah > 0 end,
                 checked_func = function() return options.unit == "mah" end,

@@ -54,6 +54,13 @@ local function int(n) return tostring(math.floor((tonumber(n) or 0) + 0.5)) end
 
 local function dec(x) return string.format("%.1f", x) end
 
+local function time_unit(unit)
+    if type(_) == "table" and type(_.pgettext) == "function" then
+        return _.pgettext("Time", unit)
+    end
+    return _(unit)
+end
+
 local function hm(sec)
     local m = math.floor((tonumber(sec) or 0) / 60 + 0.5)
     if m >= 60 then return T(_("%1 h %2 min"), math.floor(m / 60), string.format("%02d", m % 60)) end
@@ -287,7 +294,7 @@ function StatsTabsView:page1(bb)
     local function time_cell(sec, ry2, bold_total)
         -- "28 h 14" bold, "min" small and grey
         local m = math.floor((tonumber(sec) or 0) / 60 + 0.5)
-        local num = m >= 60 and string.format("%d h %02d", math.floor(m / 60), m % 60) or tostring(m)
+        local num = m >= 60 and string.format("%d %s %02d", math.floor(m / 60), time_unit("h"), m % 60) or tostring(m)
         local uw = self:measure(min_u, 30)
         self:text(bb, min_u, 30, c3r - uw, ry2 + 6, uw, { fg = MID, h = row_h })
         self:text(bb, sec and num or "–", bold_total and 42 or 40, c3r - uw - 300, ry2, 300,
@@ -629,7 +636,7 @@ function StatsTabsView:page3(bb)
         local big, small
         if f[4] then
             local m = math.floor(f[4] / 60 + 0.5)
-            big = m >= 60 and string.format("%d h %02d", math.floor(m / 60), m % 60) or tostring(m)
+            big = m >= 60 and string.format("%d %s %02d", math.floor(m / 60), time_unit("h"), m % 60) or tostring(m)
             small = " " .. min_u
         else
             big, small = f[2], f[3]
