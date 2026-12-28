@@ -766,6 +766,15 @@ function M.setEnabled(enabled, complete)
     return finish()
 end
 
+local function kobo_plugin_handles_auto_resume()
+    if not G_reader_settings or type(G_reader_settings.readSetting) ~= "function" then
+        return false
+    end
+    local settings = G_reader_settings:readSetting("kobo_plugin")
+    return type(settings) == "table" and settings.enable_bluetooth_auto_resume == true
+        and plugin_bluetooth() ~= nil
+end
+
 -- true: the radio was powered off for the sleep, and the wake-up owes it back.
 function M.onSuspend()
     logger.info("suspend cleanup pending=", tostring(pending ~= nil),
@@ -777,6 +786,13 @@ function M.onSuspend()
         pending = nil
         logger.info("cancelled pending MTK power request; disabling temporary Wi-Fi")
         require("ui/network/manager"):disableWifi(nil, false)
+    end
+    -- If kobo.koplugin already handles wake auto-resume, let it manage the
+    -- sleep/wake power cycle instead of competing on com.kobo.mtk.bluedroid.
+    if not owed and kobo_plugin_handles_auto_resume() then
+        cached_at = nil
+        logger.info("suspend cleanup deferred power cycle to kobo.koplugin auto-resume")
+        return false
     end
     -- Never on through a sleep, whoever turned it on: Nickel before this session, or kobo.koplugin.
     cached_at = nil
