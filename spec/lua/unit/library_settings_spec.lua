@@ -106,7 +106,7 @@ describe("library settings", function()
             labels(find_item(items, "Layout").sub_item_table))
         assert.are.same({ "Portrait", "Landscape", "Reset to default" },
             labels(find_item(items, "Mosaic").sub_item_table))
-        assert.are.same({ "Items per page", "Detailed list items", "Show progress bar", "Hide list borders" },
+        assert.are.same({ "Items per page", "Detailed list items", "Show filename extension", "Show progress bar", "Hide list borders" },
             labels(find_item(items, "List").sub_item_table))
         assert.are.same({ "Bar", "Dots", "Page number", "Page buttons" },
             labels(find_item(items, "Scroll bar").sub_item_table))
@@ -345,6 +345,27 @@ describe("library settings", function()
         arranged.callback()
         assert.are.equal("filename", config.browser_list_item_layout.order[1])
         assert.are.same({ 3, 3 }, { saves, refreshes })
+    end)
+
+    it("toggles the filename extension only while the filename field is shown", function()
+        ZenSpec.replace("apps/filemanager/filemanager", {})
+        local config = { features = {}, browser_hide_up_folder = {} }
+        local saves = 0
+        local items = require("modules/settings/sections/library_settings").build({
+            config = config, plugin = { saveConfig = function() saves = saves + 1 end },
+            save_and_apply = function() end,
+        })
+        local item = find_item(items, "Show filename extension")
+        assert.is_false(item.enabled_func())
+        assert.is_true(item.checked_func())
+        config.browser_list_item_layout = { show = { filename = true } }
+        assert.is_true(item.enabled_func())
+        item.callback()
+        assert.is_false(item.checked_func())
+        assert.is_false(config.browser_list_item_layout.show_filename_extension)
+        item.callback()
+        assert.is_true(item.checked_func())
+        assert.are.equal(2, saves)
     end)
 
     it("selects page-number style and persists its nested controls", function()

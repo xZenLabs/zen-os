@@ -674,8 +674,9 @@ local function apply_browser_list_item_layout()
             end
 
             local text_widgets = { title = wtitle, authors = wauthors, series = wseries, tags = wtags_left }
+            local hide_extension = list_cfg and list_cfg.show_filename_extension == false
             local extra_text = {
-                filename = show.filename and BD.filename(filename) or nil,
+                filename = show.filename and BD.filename(hide_extension and filename_without_suffix or filename) or nil,
                 language = show.language and not bookinfo.ignore_meta and bookinfo.language or nil,
                 file_size = show.file_size and util.getFriendlySize(self.entry.attr and self.entry.attr.size or bookinfo.filesize) or nil,
             }

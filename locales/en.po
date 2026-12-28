@@ -7610,6 +7610,12 @@ msgstr "Show favorite badge"
 
 #. Type: setting
 #. Context: Settings label in the Library appearance and behavior settings.
+#: library_settings.lua:945
+msgid "Show filename extension"
+msgstr "Show filename extension"
+
+#. Type: setting
+#. Context: Settings label in the Library appearance and behavior settings.
 #: library_settings.lua:461
 msgid "Show folder name"
 msgstr "Show folder name"

@@ -660,6 +660,35 @@ describe("Zen renderer", function()
         assert.is_true(texts["22% Read"])
     end)
 
+    it("hides the filename extension in list rows only when disabled", function()
+        fresh_metadata = { title = "Dune" }
+        local ListMenuItem = load_list_layout()
+        local function shown(layout)
+            _G.__ZEN_UI_PLUGIN.config.browser_list_item_layout = layout
+            local row = setmetatable({
+                entry = { path = "/books/dune.epub", is_file = true },
+                filepath = "/books/dune.epub",
+                do_cover_image = false, width = 480, height = 64,
+                menu = { getBookInfo = function() return {} end },
+                _underline_container = {},
+            }, { __index = ListMenuItem })
+            row:update()
+            local texts = {}
+            local function walk(node)
+                if type(node) ~= "table" then return end
+                if node.text and node.getSize then texts[node.text] = true end
+                for _i, child in ipairs(node) do walk(child) end
+            end
+            walk(row._underline_container)
+            return texts
+        end
+
+        assert.is_true(shown({ show = { filename = true } })["dune.epub"])
+        local texts = shown({ show = { filename = true }, show_filename_extension = false })
+        assert.is_true(texts["dune"])
+        assert.is_nil(texts["dune.epub"])
+    end)
+
     it("defers cold list folder previews to the shared hydration queue", function()
         local ListMenuItem = load_list_layout()
         require("modules/filebrowser/folder_cover").title = function(_entry, text) return text end
