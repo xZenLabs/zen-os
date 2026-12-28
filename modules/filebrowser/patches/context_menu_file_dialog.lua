@@ -1690,6 +1690,7 @@ return function(ctx, self_fc, item)
             { key = "title", text = icons.font .. "  " .. _("Title") },
             { key = "title_natural", text = icons.title .. "  " .. _("Title natural") },
             { key = "strcoll", text = icons.filename .. "  " .. _("Filename") },
+            { key = "natural", text = icons.filename .. "  " .. _("Filename natural") },
             { key = "authors", text = icons.authors .. "  " .. _("Authors") .. ": " .. _("First name") },
             { key = "authors_last", text = icons.authors .. "  " .. _("Authors") .. ": " .. _("Last name") },
             { key = "series", text = icons.series .. "  " .. _("Series") },

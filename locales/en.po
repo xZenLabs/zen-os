@@ -3528,6 +3528,12 @@ msgstr "Filebrowser plugin is not installed."
 msgid "Filename"
 msgstr "Filename"
 
+#. Type: label
+#. Context: Label in the book and folder context menu. Label in the library groups for authors, series, and tags.
+#: collections.lua:251 context_menu_file_dialog.lua:1693 group_view.lua:900
+msgid "Filename natural"
+msgstr "Filename natural"
+
 #. Type: setting
 #. Context: Settings label in the navigation bar settings.
 #: navbar_settings.lua:1657

@@ -72,6 +72,7 @@ function M.new()
     }
     local expected = {
         strcoll = { paths.alpha, paths.beta, paths.middle, paths.zeta },
+        natural = { paths.alpha, paths.beta, paths.middle, paths.zeta },
         title = { paths.beta, paths.middle, paths.alpha, paths.zeta },
         title_natural = { paths.beta, paths.middle, paths.zeta, paths.alpha },
         authors = { paths.alpha, paths.beta, paths.zeta, paths.middle },
@@ -126,6 +127,11 @@ function M.collates(metadata)
         strcoll = {
             init_sort_func = function()
                 return function(a, b) return lower(a.text) < lower(b.text) end
+            end,
+        },
+        natural = {
+            init_sort_func = function()
+                return function(a, b) return natural_less(a.text, b.text) end
             end,
         },
         access = {

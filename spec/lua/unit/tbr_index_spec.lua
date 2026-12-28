@@ -296,6 +296,25 @@ describe("TBR path inventory", function()
         assert.are.equal(0, opens)
     end)
 
+    it("sorts naturally by filename instead of by title", function()
+        add_book("/books/Book 1.epub")
+        add_book("/books/Book 10.epub")
+        add_book("/books/Book 2.epub")
+        ZenSpec.replace("common/db_bookinfo", {
+            getLightMetadata = function()
+                return { ["/books/Book 1.epub"] = { title = "Zulu" } }
+            end,
+        })
+        package.loaded["ui/widget/booklist"].collates =
+            require("sort_fixtures").collates({})
+
+        local Index = require("common/tbr_index")
+        local expected = { "/books/Book 1.epub", "/books/Book 2.epub", "/books/Book 10.epub" }
+        assert.same(expected, Index.getAll({ include_new = true, collate = "natural" }))
+        assert.same({ expected[3], expected[2], expected[1] },
+            Index.getAll({ include_new = true, collate = "natural", reverse = true }))
+    end)
+
     it("exports every book path from all configured home directories", function()
         config.additional_home_dirs = { "/extra" }
         attrs["/extra"] = { mode = "directory", modification = 1 }
