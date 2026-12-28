@@ -1426,7 +1426,7 @@ msgstr "Bluetooth-пристрої"
 #. Context: Повідомлення у меню пристроїв Bluetooth і вікнах сполучення.
 #: bluetooth_switcher.lua:447
 msgid "Bluetooth scan failed."
-msgstr "Не вдалося знайти Bluetooth-пристрої."
+msgstr "Помилка пошуку Bluetooth-пристроїв."
 
 #. Type: setting
 #. Context: Назва налаштування у налаштуваннях вигляду інтерфейсу. Назва налаштування у налаштуваннях кнопок швидких налаштувань.
@@ -2326,13 +2326,13 @@ msgstr "Не вдалося зберегти нотатку до книги."
 #. Context: Повідомлення у меню мереж Wi-Fi і вікнах підключення.
 #: network_switcher.lua:852
 msgid "Could not scan Wi-Fi networks."
-msgstr "Не вдалося знайти мережі Wi-Fi."
+msgstr "Помилка пошуку мереж Wi-Fi."
 
 #. Type: message
 #. Context: Повідомлення у вікнах підключення до Wi-Fi на Kindle.
 #: kindle_network_profile_guard.lua:21
 msgid "Could not scan Wi-Fi networks. Please try again after waking the device."
-msgstr "Не вдалося знайти мережі Wi-Fi. Розбудіть пристрій і спробуйте ще раз."
+msgstr "Помилка пошуку мереж Wi-Fi. Розбудіть пристрій і спробуйте ще раз."
 
 #. Type: dialog
 #. Context: UIManager:show(InfoMessage:new{ text = _("Could not set up remotes and controllers. The changes were undone."), })
@@ -4906,7 +4906,7 @@ msgstr "Не вдалося зберегти метадані."
 #. Context: Текст діалогового вікна у редакторі метаданих книг.
 #: metadata_editor.lua:194
 msgid "Metadata lookup failed."
-msgstr "Не вдалося знайти метадані."
+msgstr "Помилка пошуку метаданих."
 
 #. Type: title
 #. Context: Заголовок у редакторі метаданих книг.
