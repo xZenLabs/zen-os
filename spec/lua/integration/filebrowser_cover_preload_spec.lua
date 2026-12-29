@@ -3365,12 +3365,18 @@ describe("filebrowser cover preloading", function()
 
     it("keeps polling the current page briefly after extraction stops", function()
         local polls = 0
+        local UIManager = require("ui/uimanager")
         update_items = function(menu)
             menu.items_to_update = { { filepath = "/next.epub" } }
             menu.items_update_action = function()
                 polls = polls + 1
-                if polls == 2 then table.remove(menu.items_to_update, 1) end
+                if polls == 2 then
+                    table.remove(menu.items_to_update, 1)
+                else
+                    UIManager:scheduleIn(1, menu.items_update_action)
+                end
             end
+            UIManager:scheduleIn(1, menu.items_update_action)
         end
         local CoverMenu = require("covermenu")
         require("modules/filebrowser/patches/cover_preload")()
@@ -3389,14 +3395,16 @@ describe("filebrowser cover preloading", function()
 
         assert.are.equal(1, polls)
         assert.are.equal(1, #menu.items_to_update)
-        assert.are.equal(menu.items_update_action, menu._zen_cover_poll_action)
         assert.are.equal(1, #scheduled)
+        assert.are.equal(menu._zen_cover_poll_action, scheduled[1])
+        assert.are_not.equal(menu.items_update_action, scheduled[1])
 
         table.remove(scheduled, 1)()
 
         assert.are.equal(2, polls)
         assert.are.equal(0, #menu.items_to_update)
         assert.is_nil(menu._zen_cover_poll_action)
+        assert.are.same({}, scheduled)
     end)
 
     it("backs off the extraction poll to one second after the first polls", function()
@@ -3576,14 +3584,14 @@ describe("filebrowser cover preloading", function()
         }
 
         CoverMenu.updateItems(menu)
-        local stale_poll = menu.items_update_action
+        local stale_poll = menu._zen_cover_poll_action
         menu.page = 2
         CoverMenu.updateItems(menu)
-        local current_poll = menu.items_update_action
+        local current_poll = menu._zen_cover_poll_action
 
         assert.are_not.equal(stale_poll, current_poll)
         assert.are_not.equal(raw_actions[2], current_poll)
-        assert.are.equal(current_poll, menu._zen_cover_poll_action)
+        assert.are.equal(raw_actions[2], menu.items_update_action)
         assert.are.equal(1, #scheduled)
 
         stale_poll()
@@ -3616,13 +3624,53 @@ describe("filebrowser cover preloading", function()
         }
 
         CoverMenu.updateItems(menu)
-        local original = menu._zen_cover_poll_original
+        local original = menu.items_update_action
         CoverMenu.onCloseWidget(menu)
 
         assert.are.same({}, scheduled)
         assert.is_nil(menu._zen_cover_poll_action)
         assert.is_nil(menu._zen_cover_poll_generation)
         assert.are.equal(original, menu.items_update_action)
+    end)
+
+    it("preserves CoverMenu's launch guard and drops a replaced action before polling", function()
+        local BookInfoManager = require("bookinfomanager")
+        local UIManager = require("ui/uimanager")
+        local CoverMenu = require("covermenu")
+        update_items = function(menu)
+            local files_to_index = { { filepath = menu.path, cover_specs = menu.cover_specs } }
+            menu.items_to_update = files_to_index
+            local update_action
+            UIManager:nextTick(function()
+                if menu.items_update_action ~= update_action then return end
+                BookInfoManager:extractInBackground(files_to_index)
+            end)
+            update_action = function() error("stale poll") end
+            menu.items_update_action = update_action
+            UIManager:scheduleIn(1, update_action)
+        end
+        require("modules/filebrowser/patches/cover_preload")()
+        local menu = {
+            item_table = {}, page = 1, page_num = 1, perpage = 1,
+            display_mode_type = "mosaic", path = "/stale.epub",
+            cover_specs = { max_cover_w = 100, max_cover_h = 150 },
+        }
+
+        CoverMenu.updateItems(menu)
+        assert.are.same({ 0.15, 0.4 }, scheduled_delays)
+        local replacement = function() end
+        menu.items_update_action = replacement
+        table.remove(scheduled, 1)() -- deferred launch
+        table.remove(scheduled, 1)() -- accelerated poll
+        assert.are.equal(0, #extraction_launches)
+        assert.is_nil(menu._zen_cover_poll_action)
+        assert.are.equal(replacement, menu.items_update_action)
+
+        menu.path = "/current.epub"
+        CoverMenu.updateItems(menu)
+        table.remove(scheduled, 1)()
+        assert.are.equal(1, #extraction_launches)
+        assert.are.equal("/current.epub", extraction_launches[1][1].filepath)
     end)
 
     it("coalesces rapid page changes before starting extraction", function()

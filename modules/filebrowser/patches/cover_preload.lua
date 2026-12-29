@@ -1207,9 +1207,6 @@ local function apply_cover_preload()
     local function release_cover_poll(menu, poll)
         UIManager:unschedule(poll)
         if menu._zen_cover_poll_action ~= poll then return end
-        if menu.items_update_action == poll then
-            menu.items_update_action = menu._zen_cover_poll_original
-        end
         menu._zen_cover_poll_action = nil
         menu._zen_cover_poll_original = nil
         menu._zen_cover_poll_generation = nil
@@ -1221,24 +1218,23 @@ local function apply_cover_preload()
         local generation = menu._zen_cover_hydration_generation
         local active_poll = menu._zen_cover_poll_action
         if active_poll then
-            if original == active_poll
+            if original == menu._zen_cover_poll_original
                     and menu._zen_cover_poll_generation == generation then
                 return
-            end
-            if original == active_poll then
-                original = menu._zen_cover_poll_original
             end
             release_cover_poll(menu, active_poll)
         end
         if type(original) ~= "function" then return end
 
+        -- CoverMenu checks the action's identity before launching extraction.
+        -- Replace only its timer so a closed or superseded menu stays cancelled.
         UIManager:unschedule(original)
         local settle_polls = 0
         local polls = 0
         local poll
         poll = function()
             if menu._zen_cover_poll_action ~= poll
-                    or menu.items_update_action ~= poll
+                    or menu.items_update_action ~= original
                     or menu._zen_cover_hydration_generation ~= generation then
                 release_cover_poll(menu, poll)
                 return
@@ -1273,6 +1269,8 @@ local function apply_cover_preload()
             end
             local poll_result = { pcall(original) }
             UIManager.setDirty = original_setDirty
+            -- CoverMenu may have queued its next one-second check.
+            UIManager:unschedule(original)
             if not poll_result[1] then error(poll_result[2]) end
             schedule_hydration(menu)
             local remaining = #(menu.items_to_update or {})
@@ -1299,7 +1297,6 @@ local function apply_cover_preload()
                     end
                 end
             end
-            UIManager:unschedule(poll)
             if before ~= remaining then
                 logger.measure("Cover extraction poll", (now() - started_at) * 1000,
                     "page=", menu.page,
@@ -1317,7 +1314,7 @@ local function apply_cover_preload()
             else
                 settle_polls = 0
             end
-            local keep_polling = menu.items_update_action == poll and remaining > 0
+            local keep_polling = menu.items_update_action == original and remaining > 0
                 and (still_extracting or settle_polls < COVER_POLL_SETTLE_LIMIT)
             local hydration_pending = menu._zen_cover_hydrate_fn ~= nil
                 or #(menu._zen_cover_hydration_items or {}) > 0
@@ -1344,7 +1341,6 @@ local function apply_cover_preload()
         menu._zen_cover_poll_action = poll
         menu._zen_cover_poll_original = original
         menu._zen_cover_poll_generation = generation
-        menu.items_update_action = poll
         UIManager:scheduleIn(COVER_POLL_S, poll)
     end
 

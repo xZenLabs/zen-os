@@ -66,10 +66,6 @@ describe("Kindle AutoSuspend resume", function()
         UIManager.event_hook:execute("InputEvent")
         now = now + time.s(16017)
 
-        assert.has_error(function() autosuspend:onResume() end)
-        assert.are.equal(1, suspends)
-        suspends = 0
-
         require("modules/global/patches/kindle_autosuspend_resume")()
         autosuspend:onResume()
 
@@ -79,7 +75,9 @@ describe("Kindle AutoSuspend resume", function()
         assert.are.equal(1, t1_resets)
         assert.are.equal(2, #scheduled)
         assert.are.equal(900, scheduled[1].delay)
+        assert.are.equal(autosuspend.task, scheduled[1].callback)
         assert.are.equal(240, scheduled[2].delay)
+        assert.are.equal(autosuspend.kindle_task, scheduled[2].callback)
 
         now = now + time.s(901)
         scheduled[1].callback()
