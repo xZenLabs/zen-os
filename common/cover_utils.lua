@@ -1143,19 +1143,35 @@ function CoverUtils.makeCover(path, chooser, options)
         local final_w, final_h = CoverUtils.calcDims(target_w, target_h)
 
         if ok then
-            local bookinfo = BookInfoManager:getBookInfo(path, true)
+            -- Stats may draw a whole month. Reuse rendered artwork without
+            -- decoding its source again, but still respect ignored covers.
+            if options.real_only then
+                if final_w < 1 or final_h < 1 then return nil end
+                local metadata = DecodeCache:getFreshMetadata(path, now(), 30)
+                if metadata and metadata.cover_fetched then
+                    if metadata.ignore_cover or not metadata.has_cover then return nil end
+                    local cached = RenderCache:get(path, final_w, final_h)
+                    if cached then return cached, final_w, final_h, "single", "real_cover" end
+                end
+            end
 
-                if bookinfo and bookinfo.cover_bb and bookinfo.has_cover
-                        and bookinfo.cover_fetched and not bookinfo.ignore_cover then
+            local bookinfo = BookInfoManager:getBookInfo(path, true)
+            if bookinfo and bookinfo.cover_bb and bookinfo.has_cover
+                    and bookinfo.cover_fetched and not bookinfo.ignore_cover then
                 local scaled_bb = CoverUtils.scaleCover(
                     bookinfo.cover_bb, bookinfo.cover_w, bookinfo.cover_h,
                     final_w, final_h, path)
                 if scaled_bb then
                     return scaled_bb, final_w, final_h, "single", "real_cover"
                 end
+            elseif options.real_only and bookinfo and bookinfo.cover_bb then
+                -- CoverBrowser may still decode an ignored cover.
+                bookinfo.cover_bb:free()
             end
         end
 
+        -- Stats draws its own bookplate when there is no artwork.
+        if options.real_only then return nil end
         local cover_bb = CoverUtils.genCover(path, final_w, final_h)
         return cover_bb, final_w, final_h, "single", "placeholder"
     end

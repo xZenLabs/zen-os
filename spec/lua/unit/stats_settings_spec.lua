@@ -223,6 +223,34 @@ describe("stats settings", function()
         package.loaded["modules/filebrowser/patches/stats_settings"] = original
     end)
 
+    it("defaults to calendar covers and saves only that preference across toggles", function()
+        local stored = { week_start_day = 2, widgets = { enabled = { today = true } } }
+        ZenSpec.replace("config/preset_store", {
+            getSettings = function(kind)
+                assert.are.equal("stats", kind)
+                local settings = {}
+                for key, value in pairs(stored) do settings[key] = value end
+                return settings
+            end,
+            saveSettings = function(kind, value)
+                assert.are.equal("stats", kind)
+                stored = value
+            end,
+        })
+        local settings = dofile(ZenSpec.root .. "/modules/filebrowser/patches/stats_settings.lua")
+        assert.is_true(settings.defaultSettings().calendar_covers)
+        assert.is_true(settings.load().calendar_covers)
+        stored.count_omnibus = false
+        for _, enabled in ipairs({ false, true }) do
+            settings.saveCalendarCovers(enabled)
+            assert.are.same({
+                calendar_covers = enabled, week_start_day = 2, count_omnibus = false,
+                widgets = { enabled = { today = true } },
+            }, stored)
+            assert.are.equal(enabled, settings.load().calendar_covers)
+        end
+    end)
+
     it("persists edit mode", function()
         local section = require("modules/settings/sections/stats_settings").build({})
         assert.are.equal("edit", section.sub_item_table[2].icon_glyph)

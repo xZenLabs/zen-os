@@ -12,11 +12,8 @@ local SESSION_GAP = 3600       -- pause longer than this starts a new session
 local MIN_BOOK_SECONDS = 600   -- less than this: a book has no real statistics
 local READING_DAYS = 14        -- "currently reading" = status reading + read within this many days
 local MIN_READ_DAY_SEC = 300   -- "reading days per book": at least 5 minutes that day
-local MIN_DAY_BOOK_SEC = 600   -- calendar: only books read at least 10 min that day
-local CAL_BOOKS = 6            -- calendar: numbered books per month, the rest is "+"
 local RECENT_DAYS = 14         -- "recently finished": a third book only if finished within this many days
 local LIST_SLOTS = 5           -- rows shared by "currently reading" and "recently finished"
-Data.OTHERS = 99
 
 local function ymKey(y, m) return string.format("%04d-%02d", y, m) end
 
@@ -47,6 +44,32 @@ local function addBookPages(day, id, n)
     bp[id] = (bp[id] or 0) + n
 end
 
+local function firstAuthor(b)
+    if not b then return "" end
+    local authors = b.authors
+    if not authors or authors == "" then authors = b.meta and b.meta.authors end
+    return type(authors) == "string" and authors:match("^[^,\n]+") or ""
+end
+
+local function pagesOf(m, b)
+    return m.std_pages or m.est_std or ((m.pages and m.pages > 0) and m.pages) or b.pages or 0
+end
+
+-- The same record backs a completed shelf entry and a detail that outlives it.
+local function bookSummary(b, m)
+    local total = pagesOf(m, b)
+    local finished = b.omni_complete or m.status == "complete"
+    local pct = finished and 1 or m.percent
+    if pct then pct = math.max(0, math.min(1, pct)) end
+    return {
+        id = b.id, title = m.list_title or b.title, author = firstAuthor(b), file = m.file,
+        dur = b.dur, dpages = b.dpages, read_days = b.read_days or 0,
+        first = b.first, last = b.last, finished = finished,
+        pct = pct, total = total, pages = total, cur = pct and math.floor(total * pct + 0.5),
+        omni_k = m.omni_k, omni_n = m.omni_n, omni_name = m.omni_name, omni_all = b.omni_all,
+    }
+end
+
 local function daysInMonth(y, m)
     return tonumber(os.date("%d", os.time({ year = y, month = m + 1, day = 0, hour = 12 })))
 end
@@ -71,13 +94,19 @@ function Data.compute(fetch, meta, now, legacy, shift)
     }
 
     -- ---- books table ----------------------------------------------------
-    for _i, r in ipairs(fetch("select id, title, authors, pages, md5 from book")) do
+    local function addBook(id, title, authors, pages)
         local b = {
-            id = r[1], title = r[2] or "", authors = (r[3] or ""):gsub("\n", ", "),
-            pages = num(r[4]), md5 = r[5], dur = 0, dpages = 0,
+            id = id, title = title, authors = authors, pages = pages, dur = 0, dpages = 0,
+            session_count = 0, longest_session_sec = 0,
+            read_days = 0, read_day_sec = 0, read_day_pages = 0,
         }
         S.books[#S.books + 1] = b
         S.by_id[b.id] = b
+        return b
+    end
+    for _i, r in ipairs(fetch("select id, title, authors, pages, md5 from book")) do
+        local b = addBook(r[1], r[2] or "", (r[3] or ""):gsub("\n", ", "), num(r[4]))
+        b.md5 = r[5]
     end
 
     -- ---- sidecar records -> DB books -------------------------------------
@@ -123,7 +152,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
                     or tostring(m.file or ""):match("([^/]+)%.%w+$") or "?"
                 local name = omniName(otitle)
                 local pos = m.percent or 0
-                local group = { title = otitle, name = name, n = n, file = m.file, metas = {} }
+                local complete = true
                 local info = { parts = {}, ranges = {} }
                 for k, part in ipairs(parts) do
                     local share = part.share or 0
@@ -132,7 +161,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
                     pm.omni, pm.book = nil, nil
                     pm.title = part.kind == "shorts" and (shortsLabel() .. " · " .. name) or part.title
                     pm.list_title = part.kind == "shorts" and shortsLabel() or nil   -- the subtitle names the omnibus
-                    pm.omni_k, pm.omni_n, pm.omni_name, pm.omni_group = k, n, name, group
+                    pm.omni_k, pm.omni_n, pm.omni_name = k, n, name
                     pm.share = share
                     pm.ranges = part.ranges
                     local function sc(v) return v and math.max(1, math.floor(v * share + 0.5)) or nil end
@@ -150,13 +179,11 @@ function Data.compute(fetch, meta, now, legacy, shift)
                     else
                         pm.status, pm.percent = nil, 0
                     end
-                    group.metas[k] = pm
+                    if pm.status ~= "complete" then complete = false end
                     if b then
-                        local pb = { id = tostring(b.id) .. "#" .. k, title = pm.title, authors = b.authors,
-                            pages = sc(b.pages) or 0, dur = 0, dpages = 0, meta = pm, part_of = b.id }
+                        local pb = addBook(tostring(b.id) .. "#" .. k, pm.title, b.authors, sc(b.pages) or 0)
+                        pb.meta, pb.part_of = pm, b.id
                         pb.std = pm.std_pages or pm.est_std
-                        S.books[#S.books + 1] = pb
-                        S.by_id[pb.id] = pb
                         pm.book = pb
                         info.parts[k] = pb
                         for _j, r in ipairs(part.ranges) do info.ranges[#info.ranges + 1] = { r[1], r[2], k } end
@@ -166,7 +193,9 @@ function Data.compute(fetch, meta, now, legacy, shift)
                 if b then
                     table.sort(info.ranges, function(x, y) return x[1] < y[1] end)
                     omni_by_id[b.id] = info
-                    b.meta = nil
+                    -- Keep the original sidecar and length. Parts round their
+                    -- page counts independently and need not sum to the whole.
+                    b.title, b.meta, b.omni_all, b.omni_complete = otitle, m, n, complete
                 end
             else
                 expanded[#expanded + 1] = m
@@ -197,6 +226,25 @@ function Data.compute(fetch, meta, now, legacy, shift)
     local function closeSession()
         if last_end then sess_sum = sess_sum + cur_len; sess_cnt = sess_cnt + 1 end
     end
+    -- A different book does not extend this book's session. Keep only the
+    -- current session per book and count reading seconds, not idle gaps.
+    local active = {}
+    local function recordReading(b, start, seconds)
+        local session = active[b]
+        if not session then
+            session = { finish = start, sec = 0 }
+            active[b] = session
+            b.session_count = 1
+        elseif start - session.finish > SESSION_GAP then
+            b.session_count = b.session_count + 1
+            session.sec = 0
+        end
+        session.finish = math.max(session.finish, start + seconds)
+        session.sec = session.sec + seconds
+        b.longest_session_sec = math.max(b.longest_session_sec, session.sec)
+        b.dur = b.dur + seconds
+        b.first, b.last = b.first or start, start
+    end
     -- REAL casts hand LuaJIT plain numbers instead of a boxed int64 per value.
     fetch("select cast(id_book as real), cast(start_time as real), cast(duration as real), cast(page as real), "
         .. "cast(total_pages as real) from page_stat_data order by start_time", function(r)
@@ -220,9 +268,8 @@ function Data.compute(fetch, meta, now, legacy, shift)
             id = rowBook(id, page, tp)
             local b = S.by_id[id]
             if b then
-                b.dur = b.dur + d
-                b.first = b.first and math.min(b.first, s) or s
-                b.last = b.last and math.max(b.last, s) or s
+                recordReading(b, s, d)
+                if b.part_of then recordReading(S.by_id[b.part_of], s, d) end
             end
             first_ts = first_ts or s
             total_sec = total_sec + d
@@ -333,6 +380,7 @@ function Data.compute(fetch, meta, now, legacy, shift)
     end
     table.sort(ratios)
     local fallback = #ratios > 0 and ratios[math.floor((#ratios + 1) / 2)] or 1
+    S.fallback_page_ratio = fallback
     S.total_pages = 0
     -- omnibus volumes: the pages of each work, by position
     for id, info in pairs(omni_by_id) do
@@ -341,9 +389,10 @@ function Data.compute(fetch, meta, now, legacy, shift)
             .. "from page_stat_data where duration > 0 and id_book = " .. tonumber(id) .. " group by 1, 2, 3")
         for _i, r in ipairs(pg) do
             local tp = num(r[1])
-            local factor = (whole and whole.std and tp > 0) and whole.std / tp or fallback
+            local factor = (whole.std and tp > 0) and whole.std / tp or fallback
             local pb = S.by_id[rowBook(id, r[3], tp)]
             if pb then pb.dpages = pb.dpages + factor end
+            whole.dpages = whole.dpages + factor
             S.total_pages = S.total_pages + factor
             local day = S.days[r[2]]
             if day then
@@ -377,10 +426,33 @@ function Data.compute(fetch, meta, now, legacy, shift)
     end
 
     -- ---- reading days per book (at least five minutes that day) -------
+    local function countReadingDay(b, sec, pages)
+        if sec < MIN_READ_DAY_SEC then return end
+        b.read_days = b.read_days + 1
+        b.read_day_sec = b.read_day_sec + sec
+        b.read_day_pages = b.read_day_pages + pages
+    end
     for _dk, day in pairs(S.days) do
+        local volumes
         for id, sec in pairs(day.books) do
             local b = S.by_id[id]
-            if b and not b.legacy and sec >= MIN_READ_DAY_SEC then b.read_days = (b.read_days or 0) + 1 end
+            local pages = day.book_pages and day.book_pages[id] or 0
+            if b and not b.legacy then countReadingDay(b, sec, pages) end
+            if b and b.part_of then
+                volumes = volumes or {}
+                local volume = volumes[b.part_of] or { sec = 0, pages = 0 }
+                volume.sec, volume.pages = volume.sec + sec, volume.pages + pages
+                volumes[b.part_of] = volume
+            end
+        end
+        -- A day spent on two parts still counts once for the whole volume.
+        if volumes then
+            -- Keep aggregate activity separate from day.books: the calendar
+            -- must list only the parts, without counting the volume twice.
+            day.volumes = volumes
+            for id, volume in pairs(volumes) do
+                countReadingDay(S.by_id[id], volume.sec, volume.pages)
+            end
         end
     end
 
@@ -438,13 +510,14 @@ function Data.compute(fetch, meta, now, legacy, shift)
         local b = m.book
         if m.status == "reading" and b and b.dur >= MIN_BOOK_SECONDS and b.last
                 and (now - b.last) <= READING_DAYS * DAY then
-            local total = m.std_pages or m.est_std or ((m.pages and m.pages > 0) and m.pages) or b.pages
+            local total = pagesOf(m, b)
             local pct = m.percent
             if not pct and total > 0 then pct = b.dpages / total end
             pct = math.max(0, math.min(1, pct or 0))
             reading[#reading + 1] = {
-                id = b.id, title = m.list_title or b.title, author = (b.authors:match("^[^,]+") or ""),
+                id = b.id, title = m.list_title or b.title, author = firstAuthor(b),
                 pct = pct, total = total, cur = math.floor(pct * total + 0.5),
+                pages = total, dur = b.dur, read_days = b.read_days or 0,
                 first = b.first, last = b.last, meta = m, file = m.file,
                 omni_k = m.omni_k, omni_n = m.omni_n, omni_name = m.omni_name,
             }
@@ -459,36 +532,14 @@ function Data.compute(fetch, meta, now, legacy, shift)
     -- One row per omnibus: the last finished work, or the whole volume once
     -- all of its works are finished.
     local recent, seen_group = {}, {}
-    local function pagesOf(m, b)
-        return m.std_pages or m.est_std or ((m.pages and m.pages > 0) and m.pages) or b.pages or 0
-    end
     table.sort(finished, function(a, c) return a.book.last > c.book.last end)
     for _i, m in ipairs(finished) do
         local b = m.book
-        local g = m.omni_group
-        if g then
-            if not seen_group[g] then
-                seen_group[g] = true
-                local all = true
-                for _k, pm in ipairs(g.metas) do if pm.status ~= "complete" then all = false end end
-                if all then
-                    local pages, dur, last = 0, 0, 0
-                    for _k, pm in ipairs(g.metas) do
-                        local pb = pm.book
-                        pages = pages + (pb and pagesOf(pm, pb) or pm.est_pages or pm.pages or 0)
-                        if pb then dur = dur + pb.dur; last = math.max(last, pb.last or 0) end
-                    end
-                    recent[#recent + 1] = { id = b.part_of or b.id, title = g.title, author = (b.authors:match("^[^,]+") or ""),
-                        last = last, dur = dur, pages = pages, file = g.file, omni_all = g.n }
-                else
-                    recent[#recent + 1] = { id = b.id, title = m.list_title or b.title, author = (b.authors:match("^[^,]+") or ""),
-                        last = b.last, dur = b.dur, pages = pagesOf(m, b), file = m.file,
-                        omni_k = m.omni_k, omni_n = m.omni_n, omni_name = m.omni_name }
-                end
-            end
-        else
-            recent[#recent + 1] = { id = b.id, title = b.title, author = (b.authors:match("^[^,]+") or ""),
-                last = b.last, dur = b.dur, pages = pagesOf(m, b), file = m.file }
+        local volume = b.part_of and S.by_id[b.part_of]
+        if not volume or not seen_group[volume] then
+            if volume then seen_group[volume] = true end
+            recent[#recent + 1] = volume and volume.omni_complete
+                and bookSummary(volume, volume.meta) or bookSummary(b, m)
         end
     end
     table.sort(recent, function(a, c) return a.last > c.last end)
@@ -556,19 +607,139 @@ function Data.compute(fetch, meta, now, legacy, shift)
     return S
 end
 
---- Books read on one day, longest first: { title, duration (seconds), pages }.
+--- A changed cutoff also invalidates totals when the date still matches.
+function Data.isCurrentDay(S, now, shift)
+    local t = os.date("*t", now - shift)
+    return S.shift == shift and S.year == t.year and S.month == t.month and S.day == t.day
+end
+
+--- Current reading week, using the already shifted date. Normalize each day
+--- at local noon so a DST change cannot move a bar to the wrong date.
+function Data.week(S, monday_first)
+    local today = os.date("*t", noon(S.year, S.month, S.day))
+    local index = (today.wday - (monday_first and 2 or 1)) % 7 + 1
+    local week = { days = {}, sec = 0, pages = 0, days_read = 0 }
+    for i = 1, 7 do
+        local ts = noon(S.year, S.month, S.day + i - index)
+        local t = os.date("*t", ts)
+        local day = i <= index and S.days[dayKey(ts)]
+        local sec, pages = day and day.sec or 0, day and day.pages or 0
+        week.days[i] = {
+            y = t.year, m = t.month, d = t.day, wday = t.wday,
+            today = i == index, future = i > index, sec = sec, pages = pages,
+        }
+        week.sec = week.sec + sec
+        week.pages = week.pages + pages
+        if sec >= 60 then week.days_read = week.days_read + 1 end
+    end
+    return week
+end
+
+local function dayTotals(day, id)
+    if not day then return 0, 0 end
+    local volume = day.volumes and day.volumes[id]
+    if volume then return volume.sec, volume.pages end
+    return day.books[id] or 0, day.book_pages and day.book_pages[id] or 0
+end
+
+local function dayBook(S, day, id)
+    local b = S.by_id[id]
+    local sec, pages = dayTotals(day, id)
+    return { id = id, title = b and b.title or "?", author = firstAuthor(b),
+        file = b and b.meta and b.meta.file, duration = sec, pages = pages }
+end
+
+--- An explicit day stays fixed. Only the Overview log follows Today.
+function Data.bookForDay(S, id, date)
+    local key = date and string.format("%04d-%02d-%02d", date.y, date.m, date.d)
+        or dayKey(S.now - S.shift)
+    return dayBook(S, S.days[key], id)
+end
+
+--- Resolve by ID, including books that no longer fit on either short shelf.
+function Data.bookInfo(S, id)
+    local b = S.by_id[id]
+    if not b then return end
+    for _i, shelf in ipairs({ S.reading, S.recent }) do
+        for _j, entry in ipairs(shelf) do
+            if entry.id == id then return entry end
+        end
+    end
+    return bookSummary(b, b.meta or {})
+end
+
+--- Activity for one tracked book. Day keys already include the reading-day
+--- shift. Normalize calendar dates at local noon across DST and month changes.
+function Data.bookActivity(S, id)
+    local b = S.by_id[id]
+    if not b or b.legacy or not b.last then return end
+    local function dateNoon(key, offset)
+        local y, m, d = key:match("^(%d+)%-(%d+)%-(%d+)$")
+        return noon(tonumber(y), tonumber(m), tonumber(d) + offset)
+    end
+    local best, last, best_sec = nil, nil, 0
+    local qualified = {}
+    for key, day in pairs(S.days) do
+        local sec = dayTotals(day, id)
+        if sec > 0 then
+            if not last or key > last then last = key end
+            if sec > best_sec or (sec == best_sec and key > best) then
+                best, best_sec = key, sec
+            end
+            if sec >= MIN_READ_DAY_SEC then qualified[#qualified + 1] = key end
+        end
+    end
+    if not last then return end
+    -- Walk only days with enough reading, even when years separate sessions.
+    table.sort(qualified)
+    local following, streak, longest = nil, 0, 0
+    for _i, key in ipairs(qualified) do
+        streak = key == following and streak + 1 or 1
+        longest = math.max(longest, streak)
+        following = dayKey(dateNoon(key, 1))
+    end
+    local week = {}
+    for i = 1, 7 do week[i] = dayTotals(S.days[dayKey(dateNoon(last, i - 7))], id) end
+    return {
+        week = week, best_sec = best_sec, best_streak = longest,
+        best_ts = dateNoon(best, 0), last_ts = dateNoon(last, 0),
+    }
+end
+
+--- Build the picker only on request. Omnibus rows already belong to their parts.
+function Data.allBooks(S)
+    local list = {}
+    for id, book in pairs(S.by_id) do
+        if not book.omni_all and (book.dur > 0 or book.dpages > 0) then
+            list[#list + 1] = { id = id, title = book.title, author = firstAuthor(book), dur = book.dur }
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.title ~= b.title then return a.title < b.title end
+        if a.author ~= b.author then return a.author < b.author end
+        return tostring(a.id) < tostring(b.id)
+    end)
+    return list
+end
+
+-- Calendar covers and the day log share the same order, even for duplicate
+-- titles. Database IDs are numbers; omnibus parts and legacy IDs are strings.
+local function dayBookBefore(a, b)
+    if a.duration ~= b.duration then return a.duration > b.duration end
+    if a.title ~= b.title then return a.title < b.title end
+    if type(a.id) ~= type(b.id) then return type(a.id) == "number" end
+    return a.id < b.id
+end
+
+--- Books read on one day, longest first. Duration is in seconds and pages
+--- are the day's standard pages, independent of the book's full length.
 function Data.dayBooks(S, y, m, d)
     local day = S.days[string.format("%04d-%02d-%02d", y, m, d)]
     local list = {}
-    for id, sec in pairs(day and day.books or {}) do
-        local b = S.by_id[id]
-        list[#list + 1] = { title = b and b.title or "?", duration = sec,
-            pages = day.book_pages and day.book_pages[id] or 0 }
+    for id in pairs(day and day.books or {}) do
+        list[#list + 1] = dayBook(S, day, id)
     end
-    table.sort(list, function(a, b)
-        if a.duration ~= b.duration then return a.duration > b.duration end
-        return a.title < b.title
-    end)
+    table.sort(list, dayBookBefore)
     return list
 end
 
@@ -578,63 +749,32 @@ function Data.calendar(S, y, m, monday_first)
     local n = daysInMonth(y, m)
     local first_wd = tonumber(os.date("%w", noon(y, m, 1)))   -- Sunday = 0
     if monday_first then first_wd = (first_wd + 6) % 7 end
-    local per_book = {}
-    local last_seen = {}
-    for d = 1, n do
-        local day = S.days[string.format("%04d-%02d-%02d", y, m, d)]
-        if day then
-            for id, sec in pairs(day.books) do
-                if sec >= MIN_DAY_BOOK_SEC then
-                    per_book[id] = (per_book[id] or 0) + sec
-                    last_seen[id] = d
-                end
-            end
-        end
-    end
-    local order = {}
-    for id in pairs(per_book) do order[#order + 1] = id end
-    table.sort(order, function(a, b)
-        if per_book[a] ~= per_book[b] then return per_book[a] > per_book[b] end
-        if last_seen[a] ~= last_seen[b] then return last_seen[a] > last_seen[b] end
-        return tostring(a) < tostring(b)
-    end)
-    local number = {}
-    local legend = {}
-    for i = 1, math.min(CAL_BOOKS, #order) do
-        number[order[i]] = i
-        legend[#legend + 1] = { n = i, title = S.by_id[order[i]] and S.by_id[order[i]].title or "?" }
-    end
     local cells = {}
-    local today_ym = ymKey(S.year, S.month) == ymKey(y, m)
+    local ym, current_ym = ymKey(y, m), ymKey(S.year, S.month)
+    local today_ym = ym == current_ym
     local month_sec, days_read = 0, 0
     for d = 1, n do
         local key = string.format("%04d-%02d-%02d", y, m, d)
         local day = S.days[key]
-        local c = { d = d, sec = day and day.sec or 0, marks = {} }
-        c.future = today_ym and d > S.day or (ymKey(y, m) > ymKey(S.year, S.month))
+        local c = { d = d, sec = day and day.sec or 0, book_count = 0 }
+        c.future = ym > current_ym or (today_ym and d > S.day)
         c.today = today_ym and d == S.day
         if day then
             month_sec = month_sec + day.sec
             if day.sec >= 60 then days_read = days_read + 1 end
-            local set = {}
             for id, sec in pairs(day.books) do
-                if sec >= MIN_DAY_BOOK_SEC then set[#set + 1] = number[id] or Data.OTHERS end
-            end
-            table.sort(set)
-            local seen = {}
-            for _i, v in ipairs(set) do
-                if not seen[v] then seen[v] = true; c.marks[#c.marks + 1] = v end
+                if not c.future and sec > 0 then
+                    c.book_count = c.book_count + 1
+                    local book = dayBook(S, day, id)
+                    if not c.book or dayBookBefore(book, c.book) then c.book = book end
+                end
             end
         end
-        local mins = c.sec / 60
-        c.shade = (c.sec < 60 and 0) or (mins < 30 and 1) or (mins < 60 and 2) or (mins < 100 and 3) or 4
         cells[d] = c
     end
-    local others = false
-    for _i, id in ipairs(order) do if not number[id] then others = true end end
-    local mo = S.months[ymKey(y, m)]
+    local mo = S.months[ym]
     return {
-        y = y, m = m, days = n, lead = first_wd, cells = cells, legend = legend, others = others,
+        y = y, m = m, days = n, lead = first_wd, cells = cells,
         sec = month_sec, days_read = days_read,
         days_total = today_ym and S.day or n,
         sessions = mo and mo.sessions or 0,

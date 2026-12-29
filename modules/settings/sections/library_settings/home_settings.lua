@@ -504,7 +504,7 @@ function M.build(ctx)
             make_builtin_editable()
         end
         PresetStore.saveSettings("home", dcfg)
-        schedule_home_rebuild_on_menu_close()
+        schedule_home_rebuild_on_menu_close(opts and opts.goals_changed)
     end
 
     local function set_authors_collate(collate)
@@ -517,9 +517,18 @@ function M.build(ctx)
         schedule_home_rebuild_on_menu_close()
     end
 
-    schedule_home_rebuild_on_menu_close = function()
+    schedule_home_rebuild_on_menu_close = function(goals_changed)
         local settings_apply = ctx.settings_apply
         if not (settings_apply and settings_apply.defer_until_settings_close) then return end
+        -- Other Home settings also queue "home_rebuild". Keep the goal
+        -- refresh independent so a later edit cannot overwrite it.
+        if goals_changed then
+            settings_apply.defer_until_settings_close("stats_goals", function()
+                local plugin = ctx.plugin or rawget(_G, "__ZEN_UI_PLUGIN")
+                local stats = settings_apply.get_shared and settings_apply.get_shared(plugin, "stats")
+                if stats and stats.refreshActiveGoals then stats.refreshActiveGoals() end
+            end)
+        end
         settings_apply.defer_until_settings_close("home_rebuild", function()
             local plugin = ctx.plugin or rawget(_G, "__ZEN_UI_PLUGIN")
             local home = settings_apply
@@ -2029,7 +2038,7 @@ function M.build(ctx)
         dcfg.active_preset = preset_name
         PresetStore.setActivePreset("home", preset_name)
         ensure_cfg(config)
-        save_home("reinit", { make_builtin_editable = false })
+        save_home("reinit", { make_builtin_editable = false, goals_changed = true })
         if touchmenu_instance then touchmenu_instance:updateItems() end
     end
 
@@ -2234,7 +2243,7 @@ function M.build(ctx)
             end,
         }}
         local shared_items = ReadingGoals.settingsItems(dcfg.goals, function()
-            save_home("reinit")
+            save_home("reinit", { goals_changed = true })
         end)
         for _i, item in ipairs(shared_items) do items[#items + 1] = item end
         return items

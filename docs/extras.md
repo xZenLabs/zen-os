@@ -12,11 +12,22 @@ Optional tools and plugin integrations.
 
 ## Stats
 
-Open the **Stats** tab from the Navbar for your reading dashboard. Widgets cover today, this week/month/year, all time, personal records, your library, the current book, reading trend, goals, and a reading calendar. Six slots total; the calendar takes two.
+Open **Stats** from the Navbar. Tap a tab or swipe between the four views. Portrait mode stacks the sections. Landscape mode places them side by side.
 
-With **Edit mode** on, tap a widget to change its settings. You can also set the default text size, separators, and whether the week starts Sunday or Monday.
+- **Overview** shows today's reading and the current week. Switch between minutes and pages, or tap a day for its details. The daily goal follows your Home settings, including any excluded comics. Its page count can differ from the standard pages in Stats.
+- **Books** shows current and recently finished books alongside your average reading time by weekday over the last three months.
+- **Calendar** shows each day's total minutes beside the cover of the book you spent the most time reading. A **+2** means you read two other books that day. A title initial stands in for missing artwork. Turn off **Covers** beside the month to see shaded days and minutes without artwork. ZenOS remembers your choice. Tap a date, then a title for its stats. **Day details** opens the full list. On busy days the button shows the book count instead.
+- **Data** compares reading totals and pace across periods, charts books finished over the last twelve months and shows averages per finished book.
 
-**Where:** Zen Settings > Extras > Stats
+Tap a title to see your time, pages read, progress and reading dates for that book. **Book details** shows your pace and average time and pages per reading day. If the book has a saved position and a measured pace, it also estimates how long the remaining pages will take.
+
+Tap **Activity** to see your session count, average and longest session, best day and longest streak. The chart shows seven days of reading minutes ending on the last day you read that book. A new session starts after a break of more than an hour from the book. Only days with at least five minutes count toward reading days, daily averages and streaks. Books entered manually without daily records have no Activity view.
+
+**All books** on Books and Data lists titles with recorded reading history, including older books. **Back** returns to the list or day you opened.
+
+A book opened from **Read today** follows your reading-day cutoff. A book opened from Calendar or **Day details** keeps the selected date's time and pages alongside the book's lifetime totals.
+
+In **Zen Settings > Extras > Stats**, choose Sunday or Monday as the first day of the week. To switch back to the dashboard, choose **Layout > Dashboard with widgets**. Tap a title on the dashboard calendar for that book, or the day number for the day's list. Use **Widgets** to enable and arrange the six slots. With **Edit mode** on, hold a widget to open its settings.
 
 ## Zen Keyboard and Zen Search
 

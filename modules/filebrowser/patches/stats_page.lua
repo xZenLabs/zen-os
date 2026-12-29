@@ -289,6 +289,7 @@ local function queryCurrentBookStats()
     if type(stats_plugin) ~= "table" or not stats_plugin.id_curr_book then
         return out
     end
+    out.book_id = tonumber(stats_plugin.id_curr_book)
     if type(stats_plugin.insertDB) == "function" then
         pcall(stats_plugin.insertDB, stats_plugin)
     end
@@ -424,16 +425,28 @@ local function createCardRow(page_w, cards, stat_style, gap_w)
     }
 end
 
-local function createDayBookCard(width, title_text, minutes, pages, stat_style)
+local function createDayBookCard(width, book, stat_style, on_book_tap)
     width = math.max(Screen:scaleBySize(120), tonumber(width) or 0)
     local padding = Screen:scaleBySize(8)
     local inner_w = math.max(1, width - padding * 2)
     stat_style = normalizeStatStyle(stat_style)
-    local title = TextWidget:new{
-        text = tostring(title_text or ""),
-        face = Font:getFace("smallinfofontbold", Scale.font(10)),
-        max_width = inner_w,
+    local chevron = on_book_tap and TextWidget:new{
+        text = "›",
+        face = Font:getFace("smallinfofontbold", Scale.font(13)),
     }
+    local title_w = inner_w - (chevron and (padding + chevron:getSize().w) or 0)
+    local title = TextWidget:new{
+        text = tostring(book.title or ""),
+        face = Font:getFace("smallinfofontbold", Scale.font(10)),
+        max_width = title_w,
+    }
+    local heading = LeftContainer:new{
+        dimen = Geom:new{ w = title_w, h = title:getSize().h },
+        title,
+    }
+    if chevron then
+        heading = HorizontalGroup:new{ heading, HorizontalSpan:new{ width = padding }, chevron }
+    end
     local gap = Screen:scaleBySize(stat_style == "divider" and 8 or stat_style == "outline" and 9 or 6)
     local pill_w = math.max(Screen:scaleBySize(48), math.floor((inner_w - gap) / 2))
     local card_h = Screen:scaleBySize(74)
@@ -442,25 +455,22 @@ local function createDayBookCard(width, title_text, minutes, pages, stat_style)
         createCardRow(inner_w, {
             createCard{
                 width = pill_w, height = card_h, stat_style = stat_style,
-                value = minuteCount(minutes), label = _("minutes"),
+                value = minuteCount(book.duration), label = _("minutes"),
             },
             createCard{
                 width = pill_w, height = card_h, stat_style = stat_style,
-                value = tostring(math.floor((tonumber(pages) or 0) + 0.5)), label = _("pages"),
+                value = tostring(math.floor((tonumber(book.pages) or 0) + 0.5)), label = _("pages"),
             },
         }, stat_style, gap),
     }
     local content = VerticalGroup:new{
         align = "center",
-        LeftContainer:new{
-            dimen = Geom:new{ w = inner_w, h = title:getSize().h },
-            title,
-        },
+        heading,
         VerticalSpan:new{ width = Screen:scaleBySize(5) },
         stats,
     }
     local height = content:getSize().h + padding * 2
-    return FrameContainer:new{
+    local card = FrameContainer:new{
         width = width,
         height = height,
         padding = padding,
@@ -470,6 +480,19 @@ local function createDayBookCard(width, title_text, minutes, pages, stat_style)
         background = statsFrameBg(),
         content,
     }
+    if not on_book_tap then return card end
+
+    -- ScrollableContainer clips gestures to the viewport and paints each
+    -- child at its scrolled position. Use that position for the whole card.
+    local tap = InputContainer:new{ dimen = Geom:new{ w = width, h = height }, card }
+    tap.ges_events.ZenDayBookTap = {
+        GestureRange:new{ ges = "tap", range = function() return tap.dimen end },
+    }
+    function tap:onZenDayBookTap()
+        on_book_tap(book)
+        return true
+    end
+    return tap
 end
 
 local function makeBlockPanel(page_w, content_w, title, body, height)
@@ -534,7 +557,7 @@ local function loadNativeCalendarView()
 end
 
 --- Day popup: a total card and one card per book ({ title, duration, pages }).
-local function showDaySummary(visible_day_ts, books, stat_style)
+local function showDaySummary(visible_day_ts, books, stat_style, on_book_tap, offset)
     stat_style = normalizeStatStyle(stat_style)
     local total_duration = 0
     local total_pages = 0
@@ -568,8 +591,11 @@ local function showDaySummary(visible_day_ts, books, stat_style)
     )
     dialog:addWidget(title_bar)
     dialog:addWidget(VerticalSpan:new{ width = Screen:scaleBySize(6) })
+    local scroll_widget
     local items = { align = "center" }
-    items[#items + 1] = createDayBookCard(scroll_w, _("Total"), total_duration, total_pages, stat_style)
+    items[#items + 1] = createDayBookCard(scroll_w, {
+        title = _("Total"), duration = total_duration, pages = total_pages,
+    }, stat_style)
     if #books == 0 then
         items[#items + 1] = VerticalSpan:new{ width = Screen:scaleBySize(8) }
         items[#items + 1] = TextWidget:new{
@@ -579,19 +605,26 @@ local function showDaySummary(visible_day_ts, books, stat_style)
             max_width = scroll_w,
         }
     else
+        local open_book = on_book_tap and function(book)
+            local position = scroll_widget:getScrolledOffset()
+            UIManager:close(dialog)
+            on_book_tap(book, position)
+        end
         for _i, book in ipairs(books) do
             items[#items + 1] = VerticalSpan:new{ width = Screen:scaleBySize(8) }
-            items[#items + 1] = createDayBookCard(scroll_w, book.title, book.duration, book.pages, stat_style)
+            local action = (book.id or book.book_id) and open_book or nil
+            items[#items + 1] = createDayBookCard(scroll_w, book, stat_style, action)
         end
     end
 
     local content = VerticalGroup:new(items)
     local content_h = math.min(content:getSize().h, math.floor(Screen:getHeight() * 0.58))
-    local scroll_widget = ScrollableContainer:new{
+    scroll_widget = ScrollableContainer:new{
         dimen = Geom:new{ w = width, h = content_h },
         show_parent = dialog,
         content,
     }
+    if offset then scroll_widget:setScrolledOffset(offset) end
     dialog:addWidget(scroll_widget)
     dialog.cropping_widget = scroll_widget
     if dialog.movable then dialog.movable.ges_events = {} end
@@ -641,13 +674,67 @@ local function showDaySummary(visible_day_ts, books, stat_style)
     UIManager:show(dialog)
 end
 
-local function showCalendarDaySummary(stats_plugin, visible_day_ts, stat_style)
+-- Dashboard cards use KOReader's volume IDs. Load the matching history on
+-- demand and leave the widget layout and its current month underneath.
+local function showDashboardBook(entry, timestamp, on_back)
+    local Source = require("modules/filebrowser/patches/stats_tabs/source")
+    local Data = require("modules/filebrowser/patches/stats_tabs/data")
+    local S, err = Source.load({ omnibus = false })
+    local book = S and Data.bookInfo(S, entry.book_id)
+    if not book then
+        local text = err and _("Could not read the reading statistics.") or _("No reading statistics yet.")
+        UIManager:show(require("ui/widget/infomessage"):new{ text = text })
+        return
+    end
+    local date
+    if timestamp then
+        local t = os.date("*t", timestamp)
+        date = { y = t.year, m = t.month, d = t.day }
+        book = { id = book.id, duration = entry.duration, pages = entry.pages }
+    end
+    local View = require("modules/filebrowser/patches/stats_tabs/view")
+    local detail = View:new{
+        width = Screen:getWidth(), height = Screen:getHeight(), covers_fullscreen = true,
+        modal = true, detail_only = true, S = S, book = book, book_date = date,
+    }
+    detail.book_back = function()
+        UIManager:close(detail)
+        if on_back then on_back() end
+    end
+    UIManager:show(detail)
+end
+
+local function showCalendarDaySummary(stats_plugin, visible_day_ts, stat_style, selected_id)
     local shift = StatsDB.dayShift(stats_plugin)
     local next_day = os.date("*t", visible_day_ts)
     next_day.day = next_day.day + 1
     next_day.isdst = nil
-    showDaySummary(visible_day_ts,
-        StatsDB.queryBooksForPeriod(visible_day_ts + shift, os.time(next_day) + shift), stat_style)
+    local books = StatsDB.queryBooksForPeriod(visible_day_ts + shift, os.time(next_day) + shift)
+    for _i, book in ipairs(books) do
+        if selected_id and book.book_id == selected_id then
+            return showDashboardBook(book, visible_day_ts)
+        end
+    end
+    local function show(offset)
+        showDaySummary(visible_day_ts, books, stat_style, function(book, position)
+            showDashboardBook(book, visible_day_ts, function() show(position) end)
+        end, offset)
+    end
+    show()
+end
+
+-- The embedded KOReader calendar reorders multi-day book spans to keep
+-- each title on one row. Use that displayed order, including filler days.
+local function calendarBookAt(week, day, y)
+    if not (week and week.days_books and week.span_height and week.span_height > 0) then return end
+    local bottom = day.dimen.y + day.dimen.h - require("ui/size").margin.tiny
+    local row = week.nb_book_spans - math.floor((bottom - y) / week.span_height)
+    for col, widget in ipairs(week.calday_widgets) do
+        if widget == day then
+            local book = week.days_books[col][row]
+            return book and book.id
+        end
+    end
 end
 
 local function installCalendarDaySummary(calendar, stats_plugin, stat_style)
@@ -657,7 +744,8 @@ local function installCalendarDaySummary(calendar, stats_plugin, stat_style)
     month = tonumber(month)
     if not year or not month then return end
     local today_s = os.date("%Y-%m-%d", os.time() - StatsDB.dayShift(stats_plugin))
-    for _i, row in ipairs(calendar.layout) do
+    for i, row in ipairs(calendar.layout) do
+        local week = calendar.weeks and calendar.weeks[i]
         for _j, day_widget in ipairs(row) do
             if day_widget and not day_widget.filler and day_widget.daynum then
                 local day_ts = os.time({
@@ -694,6 +782,11 @@ local function installCalendarDaySummary(calendar, stats_plugin, stat_style)
                         if not (ges and ges.pos and self_day.dimen
                                 and self_day.dimen:contains(ges.pos)) then
                             return false
+                        end
+                        local id = calendarBookAt(week, self_day, ges.pos.y)
+                        if id then
+                            showCalendarDaySummary(stats_plugin, day_ts, stat_style, id)
+                            return true
                         end
                         return orig_on_tap(self_day, arg, ges)
                     end
@@ -1180,6 +1273,8 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
     for i, block in ipairs(blocks_config) do
         local block_h = block_heights[i] and block_heights[i].h or Screen:scaleBySize(80)
         local title = displayBlockTitle(block)
+        local current = block.id == "current_book" and data.current_book
+        if current and current.book_id and title ~= "" then title = current.title .. " ›" end
         local panel_padding = Screen:scaleBySize(8)
         local title_h = title ~= "" and Screen:scaleBySize(15) or 0
         local title_gap = title ~= "" and Screen:scaleBySize(5) or 0
@@ -1231,6 +1326,17 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
                     items[#items + 1] = VerticalSpan:new{ width = gap }
                     y_acc = y_acc + gap
                 end
+                if current and current.book_id then
+                    local tap = InputContainer:new{ panel }
+                    tap.ges_events.ZenCurrentBookTap = {
+                        GestureRange:new{ ges = "tap", range = function() return tap.dimen end },
+                    }
+                    function tap:onZenCurrentBookTap()
+                        showDashboardBook(current)
+                        return true
+                    end
+                    panel = tap
+                end
                 items[#items + 1] = panel
                 block_hits[#block_hits + 1] = {
                     block_idx = i,
@@ -1251,9 +1357,11 @@ local function buildContent(blocks_config, data, page_w, h_padding, top_padding,
 end
 
 --- A tap at the very top opens the KOReader / ZenOS menu, as on the other pages.
-local function installTopMenuTap(menu, tb)
+local function installTopMenuTap(menu, tb, max_height)
     menu.ges_events = menu.ges_events or {}
     local top_tap_zone_h = math.max(1, math.floor(Screen:getHeight() * 0.07))
+    -- On tall screens the default top zone can overlap the Stats tabs.
+    if max_height then top_tap_zone_h = math.min(top_tap_zone_h, max_height) end
     menu.ges_events.ZenStatsTopTap = {
         GestureRange:new{
             ges = "tap",
@@ -1328,7 +1436,27 @@ local function isActive(menu)
     return false
 end
 
---- Stats page with tabs (Overview, Books, Calendar); see stats_tabs/view.lua.
+-- Match the Home widget's page counting, goal periods and comic filter.
+-- Overview and Data otherwise show the Stats tab's standard page estimates.
+local function dailyGoal()
+    local home = PresetStore.getSettings("home")
+    if type(home) ~= "table" or not home.goals then return end
+    local goals = require("common/reading_goals").normalize(home.goals)
+    for _i, period in ipairs(goals.periods) do
+        if period == "daily" then
+            local time = goals.metrics.daily == "time"
+            local field = time and "today_duration" or "today_pages"
+            local stats = StatsDB.queryHomeStats({ field }, goals.exclude_cbz_cbr)
+            return {
+                time = time,
+                current = math.floor(stats[field] / (time and 60 or 1)),
+                target = math.max(1, time and goals.daily_time_target_min or goals.daily_pages_target),
+            }
+        end
+    end
+end
+
+--- The tabbed Stats page shares the dashboard's standalone shell.
 local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
     local StatsTabsView = require("modules/filebrowser/patches/stats_tabs/view")
     local Source = require("modules/filebrowser/patches/stats_tabs/source")
@@ -1352,7 +1480,38 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         if h < 1 then h = Screen:getHeight() - tb_h end
         return h
     end
-    local view, data
+    local view
+    local function currentDay(S)
+        return TabsData.isCurrentDay(S, os.time(), StatsDB.dayShift())
+    end
+    local function readGoal()
+        local ok, goal = pcall(dailyGoal)
+        return ok and goal or nil
+    end
+    local function loadSnapshot()
+        local data, err = Source.load({ omnibus = stats_settings.count_omnibus })
+        local goal = data and readGoal()
+        -- A long scan can itself cross the cutoff. Never pair different days.
+        view.goal = goal and currentDay(data) and goal or nil
+        view:setData(data, err and _("Could not read the reading statistics.") or nil)
+    end
+    menu._zen_stats_refresh_goals = function()
+        -- A pending load reads the latest settings itself. Only rescan the
+        -- library if the reading day changed while Settings was open.
+        if not view.S then return end
+        local goal = readGoal()
+        if not currentDay(view.S) then return loadSnapshot() end
+        view.goal = goal
+        view:refresh()
+    end
+    -- Reuse the visible page's status clock when Stats stays open overnight.
+    local refreshStatus = menu._zen_status_refresh
+    if refreshStatus then
+        function menu:_zen_status_refresh(...)
+            if view and view.S and not currentDay(view.S) then loadSnapshot() end
+            return refreshStatus(self, ...)
+        end
+    end
     local function build()
         if view then view:free() end
         view = StatsTabsView:new{
@@ -1360,10 +1519,19 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
             height = bodyHeight(),
             loading = true,
             monday_first = stats_settings.week_start_day == 2,
+            calendar_covers = stats_settings.calendar_covers ~= false,
+            on_calendar_covers_changed = function(enabled)
+                stats_settings.calendar_covers = enabled
+                StatsSettings.saveCalendarCovers(enabled)
+            end,
             show_parent = menu,
-            on_day_tap = function(y, m, d)
+            on_day_tap = function(y, m, d, offset)
                 showDaySummary(os.time{ year = y, month = m, day = d, hour = 0 },
-                    TabsData.dayBooks(data, y, m, d), stats_settings.stat_style)
+                    TabsData.dayBooks(view.S, y, m, d), stats_settings.stat_style, function(book, position)
+                        view:openBook(book, { y = y, m = m, d = d }, function()
+                            view.on_day_tap(y, m, d, position)
+                        end)
+                    end, offset)
             end,
         }
         StandalonePage.mount_body(menu, view)
@@ -1372,13 +1540,14 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         local loading = view
         UIManager:tickAfterNext(function()
             if view ~= loading or not isActive(menu) then return end
-            local err
-            data, err = Source.load({ omnibus = stats_settings.count_omnibus })
-            view:setData(data, err and _("Could not read the reading statistics.") or nil)
+            loadSnapshot()
         end)
     end
     build()
-    menu._zen_stats_rebuild = function()
+    menu._zen_stats_rebuild = function(_self, force)
+        -- Moving navbar focus also requests a resize. Avoid rescanning the
+        -- library and discarding the open detail view when nothing changed.
+        if not force and view.height == bodyHeight() and view.width == page_w then return end
         stats_settings = StatsSettings.load()
         if stats_settings.layout == "dashboard" then
             -- layout changed: the next open builds the dashboard
@@ -1388,7 +1557,7 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
         build()
         UIManager:setDirty(menu, "ui")
     end
-    installTopMenuTap(menu, tb)
+    installTopMenuTap(menu, tb, tb_h)
     if menu.page_info then
         while #menu.page_info > 0 do table.remove(menu.page_info) end
         menu.page_info:resetLayout()
@@ -1528,6 +1697,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         UIManager:setDirty(menu, "ui")
     end
     menu._zen_stats_rebuild = rebuildStats
+    menu._zen_stats_refresh_goals = rebuildStats
 
     local function closeConfigDialog()
         if menu._zen_block_dlg then
@@ -1746,7 +1916,13 @@ end
 
 function StatsPage.rebuildActive()
     for _i, menu in ipairs(active_stats_menus) do
-        if menu and menu._zen_stats_rebuild then menu:_zen_stats_rebuild() end
+        if menu and menu._zen_stats_rebuild then menu:_zen_stats_rebuild(true) end
+    end
+end
+
+function StatsPage.refreshActiveGoals()
+    for _i, menu in ipairs(active_stats_menus) do
+        if menu._zen_stats_refresh_goals then menu:_zen_stats_refresh_goals() end
     end
 end
 
