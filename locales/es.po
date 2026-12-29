@@ -12,12 +12,6 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.10\n"
 
-#. Type: unit
-#. Context: Unidad que acompaña una cantidad o una duración en la página de estadísticas de lectura. Unidad que acompaña una cantidad o una duración en los ajustes de estadísticas de lectura.
-#: stats_page.lua:101 stats_page.lua:1554 stats_page.lua:1647 stats_settings.lua:95
-msgid " days"
-msgstr " días"
-
 #. Type: format
 #. Context: local d = os.date("*t", ts) return T(_("%1 %2"), d.day, monthShort(d.month)) end
 #: view.lua:389
@@ -54,12 +48,6 @@ msgstr "%1 y sumando. Tu lector electrónico echa humo."
 msgid "%1 annotations could not be deleted."
 msgstr "No se han podido eliminar %1 anotaciones."
 
-#. Type: format
-#. Context: local tag, who = nil, b.author if b.omni_all then tag = T(_("%1 books"), b.omni_all) elseif b.omni_k then tag, who = T(_("Book %1 of %2"), b.omni_k, b.omni_n), b.omni_name end
-#: view.lua:376
-msgid "%1 books"
-msgstr "%1 libros"
-
 #. Type: message
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
 #: reading_wrapped.lua:96
@@ -71,18 +59,6 @@ msgstr "%1 libros al año, al algoritmo le hacen daño."
 #: reading_wrapped.lua:99
 msgid "%1 books in one year. Do you… sleep?"
 msgstr "%1 libros en un año. ¿Tú duermes o qué?"
-
-#. Type: format
-#. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
-#: reading_wrapped.lua:339
-msgid "%1 books read"
-msgstr "%1 libros leídos"
-
-#. Type: format
-#. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = T(_("%1 books this year"), prolific.books), description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name,...
-#: reading_wrapped.lua:385
-msgid "%1 books this year"
-msgstr "%1 libros este año"
 
 #. Type: message
 #. Context: { 6, { _("A handful of good ones. Your to-be-read pile trembles a little."), _("A small stack. A strong stack.") } }, { 13, { _("%1 books this year. Textbook consistency."), _("%1 books a year keeps the algorithm away.") } }, { 26, { _("...
@@ -114,12 +90,6 @@ msgstr "%1 d"
 msgid "%1 d %2 h"
 msgstr "%1 d %2 h"
 
-#. Type: setting
-#. Context: if n == 1 then return _("yesterday") end return T(_("%1 days ago"), n) end
-#: battery_page.lua:184
-msgid "%1 days ago"
-msgstr "Hace %1 días"
-
 #. Type: message
 #. Context: local STREAK_QUIPS = { -- days; %1 days { 7, { _("%1 days in a row. Your book started expecting you.") } }, { 21, { _("%1 days straight. Your gym membership is jealous.") } },
 #: reading_wrapped.lua:152
@@ -138,12 +108,6 @@ msgstr "%1 días seguidos. En el gimnasio te echaban de menos."
 msgid "%1 days without a miss. A certain green owl would be proud."
 msgstr "%1 días sin saltarte la lectura. Hasta el búho del Duolingo estaría orgulloso."
 
-#. Type: format
-#. Context: Texto que incorpora valores variables en el menú contextual de libros y carpetas.
-#: context_menu.lua:546
-msgid "%1 files"
-msgstr "%1 archivos"
-
 #. Type: setting
 #. Context: Frecuencia del procesador en gigahercios; %1 es un valor o un intervalo del mínimo al máximo.
 #: about_settings.lua:22 about_settings.lua:112
@@ -161,12 +125,6 @@ msgstr "%1 h"
 #: view.lua:59 battery_page.lua:124
 msgid "%1 h %2 min"
 msgstr "%1 h %2 min"
-
-#. Type: format
-#. Context: stat_label = noted.annotations == 1 and _("1 highlight or note") or T(_("%1 highlights and notes"), noted.annotations), description = pick(ANNOTATION_QUIPS, noted.annotations) }, { noted }, 1))
-#: reading_wrapped.lua:409
-msgid "%1 highlights and notes"
-msgstr "%1 resaltados y anotaciones"
 
 #. Type: message
 #. Context: { 20, { _("A long weekend's worth of reading. Not bad at all."), _("That's a full binge-watch session, but with better dialogue.") } }, { 50, { _("%1 hours lost in other worlds. Worth every one."), _("That's a lot of pages turned instead...
@@ -205,12 +163,6 @@ msgid "%1 min left in chapter"
 msgstr "%1 min restantes en el capítulo"
 
 #. Type: format
-#. Context: if S.full_months and S.full_months > 0 then months_label = "(" .. (S.full_months == 1 and _("1 month") or T(_("%1 months"), S.full_months)) .. ")" end
-#: view.lua:266
-msgid "%1 months"
-msgstr "%1 meses"
-
-#. Type: format
 #. Context: Texto que incorpora valores variables en la barra de estado superior de la pantalla de lectura.
 #: reader_top_status_bar.lua:348
 msgid "%1 of %2"
@@ -221,18 +173,6 @@ msgstr "%1 de %2"
 #: reading_wrapped.lua:368 reading_wrapped.lua:376 reading_wrapped.lua:392 reading_wrapped.lua:401
 msgid "%1 of reading time"
 msgstr "%1 de lectura"
-
-#. Type: format
-#. Context: Texto que incorpora valores variables en el editor de metadatos de libros.
-#: reading_wrapped.lua:425 metadata_editor.lua:282
-msgid "%1 pages"
-msgstr "%1 páginas"
-
-#. Type: format
-#. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
-#: reading_wrapped.lua:361
-msgid "%1 pages turned"
-msgstr "%1 páginas leídas"
 
 #. Type: format
 #. Context: add(with_covers({ title = _("Best month"), icon = icon("calendar"), stat = name, stat_label = T(_("%1 pages, %2"), month.pages, fmt_time(month.duration)), description = T(any(MONTH_QUIPS), name) }, function()
@@ -468,71 +408,141 @@ msgstr "+%1 %"
 msgid "+%1 % in %2"
 msgstr "+%1 % en %2"
 
+#. Type: label
+#. Context: Number of annotations in the book details.
+#: book_details.lua:398
+msgid "1 Annotation"
+msgid_plural "%1 Annotations"
+msgstr[0] "1 Anotación"
+msgstr[1] "%1 Anotaciones"
+
 #. Type: subtitle
 #. Context: Subtítulo en los grupos de la biblioteca por autores, series y etiquetas.
 #: group_view.lua:1537
 msgid "1 author"
-msgstr "1 autor"
+msgid_plural "%1 authors"
+msgstr[0] "1 autor"
+msgstr[1] "%1 autores"
 
 #. Type: label
 #. Context: Etiqueta en el menú de colecciones de libros. Etiqueta en el menú contextual de libros y carpetas. Etiqueta en los grupos de la biblioteca por autores, series y etiquetas.
-#: collections.lua:421 collections.lua:518 context_menu_file_dialog.lua:157 context_menu_file_dialog.lua:801 group_view.lua:1506
+#: collections.lua:422 collections.lua:518 context_menu_file_dialog.lua:158 context_menu_file_dialog.lua:802 group_view.lua:1507
 msgid "1 book"
-msgstr "1 libro"
+msgid_plural "%1 books"
+msgstr[0] "1 libro"
+msgstr[1] "%1 libros"
 
 #. Type: label
-#. Context: add(with_covers({ icon = icon("bookshelf"), stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
-#: reading_wrapped.lua:339
+#. Context: Number of books, shown beside a folder in the detailed list.
+#: browser_list_item_layout.lua:222
+msgid "1 Book"
+msgid_plural "%1 Books"
+msgstr[0] "1 Libro"
+msgstr[1] "%1 Libros"
+
+#. Type: label
+#. Context: add(with_covers({ icon = icon("bookshelf"), stat = count_text("1 book read", "%1 books read", data.books), description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
+#: reading_wrapped.lua:340
 msgid "1 book read"
-msgstr "1 libro leído"
+msgid_plural "%1 books read"
+msgstr[0] "1 libro leído"
+msgstr[1] "%1 libros leídos"
+
+#. Type: label
+#. Context: add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name, stat_label = count_text("1 book this year", "%1 books this year", prolific.books), description = T(pick(PROLIFIC_QUIPS, prolif...
+#: reading_wrapped.lua:386
+msgid "1 book this year"
+msgid_plural "%1 books this year"
+msgstr[0] "1 libro este año"
+msgstr[1] "%1 libros este año"
 
 #. Type: setting
-#. Context: local RANGES = { { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") },
-#: battery_page.lua:188
+#. Context: items[#items + 1] = { text = count_text("1 day", "%1 days", item_range), radio = true,
+#: stats_page.lua:102 stats_page.lua:1555 stats_page.lua:1648 battery_page.lua:189 battery_page.lua:190 battery_page.lua:191 stats_settings.lua:96
 msgid "1 day"
-msgstr "1 día"
+msgid_plural "%1 days"
+msgstr[0] "1 día"
+msgstr[1] "%1 días"
+
+#. Type: label
+#. Context: if n == 1 then return _("yesterday") end return count_text("1 day ago", "%1 days ago", n) end
+#: battery_page.lua:185
+msgid "1 day ago"
+msgid_plural "%1 days ago"
+msgstr[0] "Hace 1 día"
+msgstr[1] "Hace %1 días"
 
 #. Type: title
 #. Context: Título en el menú contextual de libros y carpetas.
-#: context_menu.lua:545
+#: context_menu.lua:546
 msgid "1 file"
-msgstr "1 archivo"
+msgid_plural "%1 files"
+msgstr[0] "1 archivo"
+msgstr[1] "%1 archivos"
 
 #. Type: label
-#. Context: add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors), stat_label = noted.annotations == 1 and _("1 highlight or note") or T(_("%1 highlights and notes"), n...
-#: reading_wrapped.lua:408
+#. Context: Number of subfolders, shown beside a folder in the detailed list.
+#: browser_list_item_layout.lua:215
+msgid "1 Folder"
+msgid_plural "%1 Folders"
+msgstr[0] "1 Carpeta"
+msgstr[1] "%1 Carpetas"
+
+#. Type: label
+#. Context: add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors), stat_label = count_text("1 highlight or note", "%1 highlights and notes", noted.annotations), descrip...
+#: reading_wrapped.lua:409
 msgid "1 highlight or note"
-msgstr "1 resaltado o anotación"
+msgid_plural "%1 highlights and notes"
+msgstr[0] "1 resaltado o anotación"
+msgstr[1] "%1 resaltados y anotaciones"
 
 #. Type: subtitle
 #. Context: Subtítulo en los grupos de la biblioteca por autores, series y etiquetas.
-#: group_view.lua:1540
+#: group_view.lua:1539
 msgid "1 language"
-msgstr "1 idioma"
+msgid_plural "%1 languages"
+msgstr[0] "1 idioma"
+msgstr[1] "%1 idiomas"
 
 #. Type: label
-#. Context: if S.full_months and S.full_months > 0 then months_label = "(" .. (S.full_months == 1 and _("1 month") or T(_("%1 months"), S.full_months)) .. ")" end
-#: view.lua:266
+#. Context: if S.full_months and S.full_months > 0 then months_label = "(" .. count_text("1 month", "%1 months", S.full_months) .. ")" end
+#: view.lua:267
 msgid "1 month"
-msgstr "1 mes"
+msgid_plural "%1 months"
+msgstr[0] "1 mes"
+msgstr[1] "%1 meses"
 
 #. Type: label
-#. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
-#: reading_wrapped.lua:361
-msgid "1 page turned"
-msgstr "1 página leída"
+#. Context: Texto que incorpora valores variables en el editor de metadatos de libros.
+#: reading_wrapped.lua:425 utils.lua:401 context_menu_file_dialog.lua:648 metadata_editor.lua:283
+msgid "1 page"
+msgid_plural "%1 pages"
+msgstr[0] "1 página"
+msgstr[1] "%1 páginas"
 
-#. Type: subtitle
-#. Context: Subtítulo en los grupos de la biblioteca por autores, series y etiquetas.
-#: group_view.lua:1546
-msgid "1 series"
-msgstr "1 serie"
+#. Type: label
+#. Context: add(with_covers({ icon = icon("book_open"), stat = count_text("1 page turned", "%1 pages turned", data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
+#: reading_wrapped.lua:362
+msgid "1 page turned"
+msgid_plural "%1 pages turned"
+msgstr[0] "1 página leída"
+msgstr[1] "%1 páginas leídas"
 
 #. Type: subtitle
 #. Context: Subtítulo en los grupos de la biblioteca por autores, series y etiquetas.
 #: group_view.lua:1543
+msgid "1 series"
+msgid_plural "%1 series"
+msgstr[0] "1 serie"
+msgstr[1] "%1 series"
+
+#. Type: subtitle
+#. Context: Subtítulo en los grupos de la biblioteca por autores, series y etiquetas.
+#: group_view.lua:1541
 msgid "1 tag"
-msgstr "1 etiqueta"
+msgid_plural "%1 tags"
+msgstr[0] "1 etiqueta"
+msgstr[1] "%1 etiquetas"
 
 #. Type: option
 #. Context: Opción seleccionable en la guía de configuración.
@@ -563,18 +573,6 @@ msgstr "24 horas  (15:30)"
 #: quick_settings.lua:1373 menu_settings.lua:155
 msgid "270°"
 msgstr "270°"
-
-#. Type: setting
-#. Context: { id = "7", label = _("7 days") }, { id = "30", label = _("30 days") }, { id = "charge", label = _("Since charge") },
-#: battery_page.lua:190
-msgid "30 days"
-msgstr "30 días"
-
-#. Type: setting
-#. Context: { id = "1", label = _("1 day") }, { id = "7", label = _("7 days") }, { id = "30", label = _("30 days") },
-#: battery_page.lua:189
-msgid "7 days"
-msgstr "7 días"
 
 #. Type: setting
 #. Context: Nombre de un ajuste en el panel de ajustes rápidos. Nombre de un ajuste en los ajustes de los botones del panel de ajustes rápidos.
@@ -1199,12 +1197,6 @@ msgstr "Autor"
 #: dispatch_action.lua:553 nav_button_model.lua:10 quickstart_pages.lua:829 metadata_editor.lua:48 metadata_editor.lua:508 add_sort_title_natural.lua:55 collections.lua:251 collections.lua:252 context_menu_file_dialog.lua:1693 context_menu_file_dialog.lua:1694 group_view.lua:1522 group_view.lua:1567 navbar.lua:294 library_settings.lua:43 library_settings.lua:902 home_settings.lua:1070 navbar_settings.lua:177
 msgid "Authors"
 msgstr "Autores"
-
-#. Type: label
-#. Context: Etiqueta en los grupos de la biblioteca por autores, series y etiquetas.
-#: group_view.lua:1538
-msgid "authors"
-msgstr "autores"
 
 #. Type: setting
 #. Context: sub_item_table = choices(cfg.details, entry[1], { { "auto", _("Auto") }, { "show", _("Show") }, { "hide", _("Hide") }, }, "auto"),
@@ -4506,12 +4498,6 @@ msgstr "Idioma"
 msgid "Languages"
 msgstr "Idiomas"
 
-#. Type: label
-#. Context: Etiqueta en los grupos de la biblioteca por autores, series y etiquetas.
-#: group_view.lua:1541
-msgid "languages"
-msgstr "idiomas"
-
 #. Type: setting
 #. Context: Nombre de un ajuste en los ajustes de apariencia y funcionamiento de la biblioteca.
 #: library_settings.lua:476
@@ -7362,12 +7348,6 @@ msgstr "Sepia"
 msgid "Sepia Night"
 msgstr "Noche sepia"
 
-#. Type: label
-#. Context: Etiqueta en los grupos de la biblioteca por autores, series y etiquetas.
-#: group_view.lua:1547
-msgid "series"
-msgstr "series"
-
 #. Type: title
 #. Context: Título en el menú de acciones de gestos y atajos. Etiqueta en las pestañas de navegación y los botones de ajustes rápidos. Opción seleccionable en la guía de configuración. También se usa en otras partes de ZenOS.
 #: dispatch_action.lua:559 nav_button_model.lua:11 quickstart_pages.lua:830 metadata_editor.lua:49 metadata_editor.lua:509 metadata_editor.lua:1070 collections.lua:253 context_menu_file_dialog.lua:1695 group_view.lua:1524 group_view.lua:1573 navbar.lua:299 end_book_data.lua:28 end_book_settings.lua:13 library_settings.lua:44 library_settings.lua:422 library_settings.lua:902 home_settings.lua:826 home_settings.lua:1071 navbar_settings.lua:178
@@ -8273,12 +8253,6 @@ msgstr "Pestañas: resumen, libros, calendario"
 #: nav_button_model.lua:144 app_launcher_settings.lua:819 menu_settings.lua:788 menu_settings.lua:893 navbar_settings.lua:321 navbar_settings.lua:742
 msgid "Tag"
 msgstr "Mostrar etiqueta"
-
-#. Type: label
-#. Context: Etiqueta en los grupos de la biblioteca por autores, series y etiquetas.
-#: group_view.lua:1544
-msgid "tags"
-msgstr "etiquetas"
 
 #. Type: title
 #. Context: Título en el menú de acciones de gestos y atajos. Etiqueta en las pestañas de navegación y los botones de ajustes rápidos. Etiqueta en los grupos de la biblioteca por autores, series y etiquetas. También se usa en otras partes de ZenOS.

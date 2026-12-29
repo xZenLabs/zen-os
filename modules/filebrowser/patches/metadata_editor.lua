@@ -11,6 +11,7 @@ local function build_show_from_book_details()
     local InfoMessage = require("ui/widget/infomessage")
     local UIManager = require("ui/uimanager")
     local logger = require("common/zen_logger").new("metadata_editor")
+    local count_text = require("common/count_text")
     local _ = require("gettext")
     local T = require("ffi/util").template
     local zen_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
@@ -279,7 +280,7 @@ local function build_show_from_book_details()
             join_parts({ provider_label(edition._provider), edition_primary(edition) }),
             join_parts({
                 language_label(edition.language),
-                pages and T(_("%1 pages"), pages) or "",
+                pages and count_text("1 page", "%1 pages", pages) or "",
                 edition.publisher,
             }),
         }

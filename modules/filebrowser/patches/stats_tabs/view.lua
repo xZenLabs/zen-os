@@ -20,6 +20,7 @@ local ZenTabBar = require("common/ui/zen_tab_bar")
 local Data = require("modules/filebrowser/patches/stats_tabs/data")
 local datetime = require("datetime")
 local T = require("ffi/util").template
+local count_text = require("common/count_text")
 local _ = require("gettext")
 
 local Screen = Device.screen
@@ -263,7 +264,7 @@ function StatsTabsView:page1(bb)
     -- pages & time
     local months_label
     if S.full_months and S.full_months > 0 then
-        months_label = "(" .. (S.full_months == 1 and _("1 month") or T(_("%1 months"), S.full_months)) .. ")"
+        months_label = "(" .. count_text("1 month", "%1 months", S.full_months) .. ")"
     end
     local rows = {
         { _("Today"), nil, int(S.today_pages), S.today_sec },
@@ -373,7 +374,7 @@ end
 --- the omnibus name instead of the author; a finished omnibus "3 books".
 function StatsTabsView:subline(bb, b, rest, tx, y, tw)
     local tag, who = nil, b.author
-    if b.omni_all then tag = T(_("%1 books"), b.omni_all)
+    if b.omni_all then tag = count_text("1 book", "%1 books", b.omni_all)
     elseif b.omni_k then tag, who = T(_("Book %1 of %2"), b.omni_k, b.omni_n), b.omni_name end
     if tag then
         local w = self:measure(tag, 24) + 22

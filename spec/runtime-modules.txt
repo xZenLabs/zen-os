@@ -21,6 +21,7 @@ common/comic_info.lua|unit
 common/clock_timer.lua|unit
 common/color_style.lua|unit
 common/constants.lua|unit
+common/count_text.lua|unit
 common/cover_decode_cache.lua|unit
 common/cover_render_cache.lua|unit
 common/opds_cover_cache.lua|unit

@@ -12,9 +12,65 @@ local logger = require("common/zen_logger").new("i18n")
 local _dir = (debug.getinfo(1, "S").source:match("^@(.+/)") or "./")
 local _translations = {}
 local _contexts = {}
+local _plurals = {}
+local _plural_index
 
 -- ---------------------------------------------------------------------------
--- Minimal .po parser — handles msgctxt, msgid, msgstr, multiline continuations
+-- Plural-Forms: turns the header's C expression into a Lua function.
+-- ---------------------------------------------------------------------------
+-- In C a comparison is 0 or 1, and 0 is false; Lua needs both spelled out.
+local function toNumber(value)
+    if type(value) == "boolean" then return value and 1 or 0 end
+    return value
+end
+
+local function pluralExprToLua(expr)
+    expr = expr:match("^%s*(.-)%s*$")
+    if expr == "" then return "?" end -- missing operand: fails to compile
+    if expr:match("^%b()$") then return pluralExprToLua(expr:sub(2, -2)) end
+    -- Mask parentheses so only top-level operators are split here.
+    local flat = expr:gsub("%b()", function(group) return ("_"):rep(#group) end)
+    local function number(first, last)
+        return "toNumber(" .. pluralExprToLua(expr:sub(first, last)) .. ")"
+    end
+    local question = flat:find("?", 1, true)
+    if question then
+        local depth, colon = 1, question
+        while depth > 0 do
+            colon = flat:find("[?:]", colon + 1)
+            if not colon then return "?" end
+            depth = depth + (flat:sub(colon, colon) == "?" and 1 or -1)
+        end
+        -- Every result is a number, and numbers are truthy in Lua.
+        return "(" .. number(1, question - 1) .. " ~= 0 and " .. number(question + 1, colon - 1)
+            .. " or " .. number(colon + 1) .. ")"
+    end
+    for _i, operator in ipairs({ { "||", " ~= 0 or " }, { "&&", " ~= 0 and " } }) do
+        local at = flat:find(operator[1], 1, true)
+        if at then return "(" .. number(1, at - 1) .. operator[2] .. number(at + 2) .. " ~= 0)" end
+    end
+    return (expr:gsub("!=", "~="):gsub("%b()", function(group)
+        return "toNumber(" .. pluralExprToLua(group) .. ")"
+    end))
+end
+
+local function defaultPluralIndex(n) return n == 1 and 0 or 1 end
+
+local function compilePluralIndex(expr)
+    -- Operators and n only: a catalog must not be able to run code.
+    if not expr or expr:find("[^n%d%s%%()<>=!&|?:]") then return defaultPluralIndex end
+    local chunk = loadstring("local n, toNumber = ...; return " .. pluralExprToLua(expr))
+    if not chunk then return defaultPluralIndex end
+    return function(n)
+        local ok, index = pcall(chunk, n, toNumber)
+        if not ok then return defaultPluralIndex(n) end
+        return toNumber(index)
+    end
+end
+
+-- ---------------------------------------------------------------------------
+-- Minimal .po parser — handles msgctxt, msgid, msgid_plural, msgstr, msgstr[n]
+-- and multiline continuations
 -- ---------------------------------------------------------------------------
 local function parsePO(path)
     local f = io.open(path, "r")
@@ -22,8 +78,10 @@ local function parsePO(path)
 
     local translations = {}  -- [msgid] = msgstr
     local contexts     = {}  -- [msgctxt][msgid] = msgstr
+    local plurals      = {}  -- [msgid][form index] = msgstr
+    local plural_expr        -- from the header's Plural-Forms
 
-    local ctx, id, str
+    local ctx, id, str, forms, form
     local in_id, in_str, in_ctx = false, false, false
 
     local function unescape(s)
@@ -34,7 +92,16 @@ local function parsePO(path)
     end
 
     local function flush()
-        if id and id ~= "" and str and str ~= "" then
+        if id == "" and str and not ctx then
+            plural_expr = str:match("Plural%-Forms:[^\n]-plural%s*=([^;\n]+)")
+        end
+        if forms then
+            -- ponytail: no msgctxt for plurals; key by context when a string needs it.
+            for index, text in pairs(forms) do
+                if text == "" then forms[index] = nil end
+            end
+            if id and id ~= "" and not ctx and next(forms) then plurals[id] = forms end
+        elseif id and id ~= "" and str and str ~= "" then
             if ctx and ctx ~= "" then
                 if not contexts[ctx] then contexts[ctx] = {} end
                 contexts[ctx][id] = str
@@ -42,7 +109,7 @@ local function parsePO(path)
                 translations[id] = str
             end
         end
-        ctx, id, str = nil, nil, nil
+        ctx, id, str, forms, form = nil, nil, nil, nil, nil
         in_id, in_str, in_ctx = false, false, false
     end
 
@@ -60,6 +127,14 @@ local function parsePO(path)
             in_ctx = false
             id    = unescape(line:match('^msgid%s+"(.*)"') or "")
             in_id = true; in_str = false
+        elseif line:match("^msgid_plural%s") then
+            in_id = false; forms = {}
+        elseif line:match("^msgstr%[%d+%]%s+\"") then
+            local index, text = line:match('^msgstr%[(%d+)%]%s+"(.*)"')
+            form = tonumber(index)
+            forms = forms or {}
+            forms[form] = unescape(text or "")
+            in_id = false; in_ctx = false
         elseif line:match("^msgstr%s+\"") then
             str    = unescape(line:match('^msgstr%s+"(.*)"') or "")
             in_str = true; in_id = false; in_ctx = false
@@ -68,6 +143,7 @@ local function parsePO(path)
             if in_ctx and ctx  then ctx = ctx .. cont end
             if in_id  and id   then id  = id  .. cont end
             if in_str and str  then str = str .. cont end
+            if form then forms[form] = forms[form] .. cont end
         end
     end
     flush()
@@ -76,14 +152,15 @@ local function parsePO(path)
     local count = 0
     for _msgid in pairs(translations) do count = count + 1 end
     for _msgctxt in pairs(contexts) do count = count + 1 end
+    for _msgid in pairs(plurals) do count = count + 1 end
 
-    return translations, contexts, count
+    return translations, contexts, count, plurals, plural_expr
 end
 
 -- ---------------------------------------------------------------------------
 -- Parsed-catalog cache: a Lua table file keyed by the .po's path/size/mtime.
 -- ---------------------------------------------------------------------------
-local CACHE_VERSION = 1
+local CACHE_VERSION = 2
 
 local function poStamp(path)
     local ok, lfs = pcall(require, "libs/libkoreader-lfs")
@@ -104,8 +181,9 @@ local function readCache(path, stamp)
     setfenv(fn, {})
     local ok, data = pcall(fn)
     if ok and type(data) == "table" and data.stamp == stamp
-            and type(data.t) == "table" and type(data.c) == "table" then
-        return data.t, data.c, data.n
+            and type(data.t) == "table" and type(data.c) == "table"
+            and type(data.p) == "table" then
+        return data.t, data.c, data.n, data.p, data.e
     end
 end
 
@@ -115,7 +193,7 @@ local function serializeMap(out, map)
     end
 end
 
-local function writeCache(path, stamp, translations, contexts, count)
+local function writeCache(path, stamp, translations, contexts, count, plurals, plural_expr)
     local out = { string.format("return{stamp=%q,n=%d,t={\n", stamp, count) }
     serializeMap(out, translations)
     out[#out + 1] = "},c={\n"
@@ -124,7 +202,17 @@ local function writeCache(path, stamp, translations, contexts, count)
         serializeMap(out, msgs)
         out[#out + 1] = "},\n"
     end
-    out[#out + 1] = "}}\n"
+    out[#out + 1] = "},p={\n"
+    for msgid, forms in pairs(plurals) do
+        out[#out + 1] = string.format("[%q]={", msgid)
+        for index, text in pairs(forms) do
+            out[#out + 1] = string.format("[%d]=%q,", index, text)
+        end
+        out[#out + 1] = "},\n"
+    end
+    out[#out + 1] = "}"
+    if plural_expr then out[#out + 1] = string.format(",e=%q", plural_expr) end
+    out[#out + 1] = "}\n"
     local tmp = path .. ".tmp"
     local f = io.open(tmp, "w")
     if not f then return end
@@ -138,12 +226,12 @@ local function loadCatalog(path, name)
     if not stamp then return nil end
     local cache = cachePath(name)
     if cache then
-        local t, c, n = readCache(cache, stamp)
-        if t then return t, c, n end
+        local t, c, n, p, e = readCache(cache, stamp)
+        if t then return t, c, n, p, e end
     end
-    local t, c, n = parsePO(path)
-    if t and cache then pcall(writeCache, cache, stamp, t, c, n) end
-    return t, c, n
+    local t, c, n, p, e = parsePO(path)
+    if t and cache then pcall(writeCache, cache, stamp, t, c, n, p, e) end
+    return t, c, n, p, e
 end
 
 -- ---------------------------------------------------------------------------
@@ -170,17 +258,17 @@ local function loadTranslationsForLang(lang)
 
     local function try(name)
         local path = _dir .. "../locales/" .. name .. ".po"
-        local t, c, n = loadCatalog(path, name)
+        local t, c, n, p, e = loadCatalog(path, name)
         if t and n and n > 0 then
             logger.info("loaded " .. path .. " — " .. n .. " entries")
-            return t, c
+            return t, c, p, e
         end
         logger.warn("no translations in " .. path)
         return nil, nil
     end
 
-    local t, c = try(lang)
-    if t then return t, c end
+    local t, c, p, e = try(lang)
+    if t then return t, c, p, e end
 
     -- fallback: language prefix only (e.g. "pt" for "pt_BR")
     local prefix = lang:match("^([a-zA-Z]+)")
@@ -196,17 +284,23 @@ end
 -- Inject ZenOS translations into the live GetText tables.
 -- Called at startup and again after every changeLang().
 -- ---------------------------------------------------------------------------
-local _parsed_lang, _parsed_t, _parsed_c
+local _parsed_lang, _parsed_t, _parsed_c, _parsed_p, _parsed_index
 local _injected = {}
 local function applyZenTranslations(GetText, lang)
     -- Parse each .po once per language; refresh() only re-injects.
     if _parsed_lang ~= lang then
-        _parsed_t, _parsed_c = loadTranslationsForLang(lang)
+        local plural_expr
+        _parsed_t, _parsed_c, _parsed_p, plural_expr = loadTranslationsForLang(lang)
+        _parsed_index = compilePluralIndex(plural_expr)
         _parsed_lang = lang
     end
     local translations, contexts = _parsed_t, _parsed_c
     _translations = translations or {}
     _contexts = contexts or {}
+    -- Plurals stay in our wrapper: KOReader's tables are indexed by the plural
+    -- rule of its own catalog, which may differ from ours.
+    _plurals = _parsed_p or {}
+    _plural_index = _parsed_index
     if not translations then
         if not lang or not usesEnglishSource(lang) then
             logger.warn("skipping injection — no translations for lang=" .. (lang or "nil"))
@@ -273,6 +367,15 @@ local function installWrapper(GetText)
                 return GetText.pgettext(msgctxt, msgid)
             end
             return GetText(msgid)
+        end,
+        ngettext = function(msgid, msgid_plural, n)
+            local forms = _plurals[msgid]
+            local translated = forms and forms[_plural_index(n)]
+            if translated then return translated end
+            if type(GetText.ngettext) == "function" then
+                return GetText.ngettext(msgid, msgid_plural, n)
+            end
+            return n == 1 and msgid or msgid_plural
         end,
     }, {
         __call = function(_self, msgid)
@@ -377,6 +480,7 @@ local function uninstall()
     _wrapped_gettext  = nil
     _translations    = {}
     _contexts        = {}
+    _plurals         = {}
     _injected        = {}
     _installed       = false
     logger.info("uninstalled")
@@ -387,4 +491,5 @@ return {
     refresh   = refresh,
     uninstall = uninstall,
     getLang   = detectLang,
+    compilePluralIndex = compilePluralIndex,
 }

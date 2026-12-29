@@ -1,3 +1,4 @@
+local count_text = require("common/count_text")
 local _ = require("gettext")
 local UIManager = require("ui/uimanager")
 local StatsSettings = require("modules/filebrowser/patches/stats_settings")
@@ -92,7 +93,7 @@ function M.build(ctx)
                     for _i, range in ipairs({ 7, 14, 30, 90 }) do
                         local item_range = range
                         items[#items + 1] = {
-                            text = tostring(item_range) .. _(" days"),
+                            text = count_text("1 day", "%1 days", item_range),
                             radio = true,
                             checked_func = function() return graph().range_days == item_range end,
                             callback = function() graph().range_days = item_range; save(settings) end,
