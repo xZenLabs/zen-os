@@ -20,6 +20,14 @@ def _state(driver):
     return driver.command("stats_overview_state", title="Birch")
 
 
+def _open_stats(driver):
+    assert driver.command("activate_navbar_tab", id="stats")["ok"]
+    deadline = time.monotonic() + 10
+    while not _state(driver)["ok"] and time.monotonic() < deadline:
+        time.sleep(0.1)
+    return _state(driver)
+
+
 @pytest.fixture(params=[(600, 800), (800, 600)], ids=["portrait", "landscape"])
 def stats(request):
     width, height = request.param
@@ -49,11 +57,7 @@ def stats(request):
             wait_for_socket(socket)
             driver = ZenDriver(socket)
             assert driver.command("showcase_navbar", mode="few_items")["ok"]
-            assert driver.command("activate_navbar_tab", id="stats")["ok"]
-            deadline = time.monotonic() + 10
-            while not _state(driver)["ok"] and time.monotonic() < deadline:
-                time.sleep(0.1)
-            assert _state(driver)["today_pages"] == 24
+            assert _open_stats(driver)["today_pages"] == 24
             yield driver
         finally:
             stop(process)
@@ -67,8 +71,8 @@ def _tap(driver, action, index=None):
         target = next((t for t in state["targets"]
                        if t["action"] == action and t.get("index") == index), None)
     assert target, (action, index, state)
-    if action == "pick":
-        # Select the date by tapping the cover, on the right of the day cell.
+    if action in ("pick", "calendar_covers"):
+        # Tap the right side of the day cell or the switch itself.
         x = target["x"] + target["w"] * 3 // 4
     else:
         x = target["x"] + (20 if action in ("book", "popup_title") else target["w"] // 2)
@@ -84,6 +88,24 @@ def _next_day(driver):
     state = _state(driver)
     assert state["day"] == tomorrow.day
     return state
+
+
+def test_calendar_covers_persist_without_changing_the_selected_date(stats):
+    yesterday = FIXED_LOCAL_TIME - timedelta(days=1)
+    assert _tap(stats, "tab", 3)["calendar_covers"] is True
+    selected = _tap(stats, "pick", yesterday.day)
+    minutes = _tap(stats, "calendar_covers")
+    assert minutes["calendar_covers"] is False
+    assert minutes["calendar_day"] == yesterday.day
+    assert minutes["snapshot_id"] == selected["snapshot_id"]
+    assert _tap(stats, "book")["book_id"] == 2
+    assert _tap(stats, "back")["calendar_covers"] is False
+
+    assert stats.command("activate_navbar_tab", id="books")["ok"]
+    reopened = _open_stats(stats)
+    assert reopened["page"] == 3 and reopened["calendar_day"] == yesterday.day
+    assert reopened["calendar_covers"] is False
+    assert _tap(stats, "calendar_covers")["calendar_covers"] is True
 
 
 @pytest.mark.parametrize("via_popup", [False, True], ids=["calendar-row", "day-details"])

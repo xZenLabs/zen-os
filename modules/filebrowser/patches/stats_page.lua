@@ -1519,6 +1519,11 @@ local function createTabs(createStatusRow, repaintTitleBar, stats_settings)
             height = bodyHeight(),
             loading = true,
             monday_first = stats_settings.week_start_day == 2,
+            calendar_covers = stats_settings.calendar_covers ~= false,
+            on_calendar_covers_changed = function(enabled)
+                stats_settings.calendar_covers = enabled
+                StatsSettings.saveCalendarCovers(enabled)
+            end,
             show_parent = menu,
             on_day_tap = function(y, m, d, offset)
                 showDaySummary(os.time{ year = y, month = m, day = d, hour = 0 },

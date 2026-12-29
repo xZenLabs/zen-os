@@ -11,6 +11,7 @@ local UIManager = require("ui/uimanager")
 local Accent = require("common/ui/accent")
 local Background = require("common/ui/background")
 local ZenTabBar = require("common/ui/zen_tab_bar")
+local ZenToggle = require("common/ui/zen_toggle")
 local Data = require("modules/filebrowser/patches/stats_tabs/data")
 local datetime = require("datetime")
 local T = require("ffi/util").template
@@ -79,6 +80,8 @@ local StatsTabsView = InputContainer:extend{
     loading = false,        -- S is still being read: paint the skeleton until setData()
     page = 1,
     monday_first = true,
+    calendar_covers = true,
+    on_calendar_covers_changed = nil, -- persist a change without rebuilding the page
     on_day_tap = nil,       -- function(year, month, day): a calendar day with reading was tapped
 }
 
@@ -326,12 +329,16 @@ local function bookDuration(sec)
 end
 
 -- All book lists use the same tap target and a fixed thumbnail size per row.
-function StatsTabsView:bookRow(bb, x, y, w, h, b, kind)
+function StatsTabsView:bookRow(bb, x, y, w, h, b, kind, hide_cover)
     local reading, log = kind == "reading", kind == "log"
-    local ch = math.min(h - 24, 152)
-    local cw = math.floor(ch * 2 / 3)
-    self:cover(bb, b, x, y + (h - ch) / 2, cw, ch)
-    local tx, tw = x + cw + 24, w - cw - 336
+    local inset = 0
+    if not hide_cover then
+        local ch = math.min(h - 24, 152)
+        local cw = math.floor(ch * 2 / 3)
+        self:cover(bb, b, x, y + (h - ch) / 2, cw, ch)
+        inset = cw + 24
+    end
+    local tx, tw = x + inset, w - inset - 312
     local by = y + (h - (reading and 130 or 104)) / 2
     self:text(bb, b.title, 39, tx, by, tw, { serif = true, h = 56 })
     self:text(bb, bookLabel(b), 31, tx, by + 57, tw, { fg = MID, h = 44 })
@@ -665,8 +672,15 @@ function StatsTabsView:books(bb)
 end
 
 
--- The entire cell selects the day. Its cover represents the longest read,
--- but its minutes include every title, including those behind the +N.
+-- Keep the same selection and tap bounds in both calendar modes.
+local function minuteShade(sec)
+    if sec < 60 then return end
+    if sec < 30 * 60 then return G(239) end
+    if sec < 60 * 60 then return G(221) end
+    if sec < 100 * 60 then return G(187) end
+    return G(153)
+end
+
 function StatsTabsView:calendarDay(bb, cell, x, y, w, h)
     local selected = cell.d == self.cal_d and not cell.future
     local fg = cell.future and FUTURE or Blitbuffer.COLOR_BLACK
@@ -675,6 +689,22 @@ function StatsTabsView:calendarDay(bb, cell, x, y, w, h)
         self:rrect(bb, x + 4, y + 4, w - 8, h - 8, Accent.color(), 8)
         fg = Accent.foreground()
     end
+    local mins = cell.sec < 60 and "<1" or int(cell.sec / 60)
+    if not self.calendar_covers then
+        if not selected and not cell.future then
+            local shade = minuteShade(cell.sec)
+            if shade then self:rrect(bb, x + 4, y + 4, w - 8, h - 8, shade, 8) end
+            self:rbox(bb, x + 4, y + 4, w - 8, h - 8, cell.today and 6 or 2, 8,
+                cell.today and Accent.color() or G(150))
+        end
+        self:text(bb, cell.d, 35, x, y + 4, w, { bold = true, align = "center", fg = fg, h = h / 2 - 4 })
+        if not cell.future then
+            local duration = cell.sec > 0 and T(_("%1 min"), mins) or "–"
+            self:text(bb, duration, 29, x, y + h / 2, w, { align = "center", fg = fg, h = h / 2 - 4 })
+        end
+        return
+    end
+    -- The cover represents the longest read, the minutes include every title.
     local cw = math.floor(math.min(w * 0.47, h * 0.54))
     local ch = math.floor(cw * 1.5)
     local th = math.min(h - 16, 116)
@@ -689,7 +719,6 @@ function StatsTabsView:calendarDay(bb, cell, x, y, w, h)
         end
     end
     if cell.sec > 0 and not cell.future then
-        local mins = cell.sec < 60 and "<1" or int(cell.sec / 60)
         self:text(bb, T(_("%1m"), mins), #mins > 2 and 21 or 25, tx, ty + th - 32, tw,
             { align = "center", fg = fg, h = 32 })
     end
@@ -712,12 +741,16 @@ function StatsTabsView:calendarBooks(bb, p, date, weekday)
         local y = p.y + 82 + (i - 1) * row
         if i > 1 then self:rect(bb, x, y, w, 2, SOFT) end
         if self.wide then
-            self:bookRow(bb, x, y, w, row, book, "log")
+            self:bookRow(bb, x, y, w, row, book, "log", not self.calendar_covers)
         else
-            local ch = row - 16
-            local cw = math.floor(ch * 2 / 3)
-            self:cover(bb, book, x, y + 8, cw, ch)
-            self:text(bb, book.title, 36, x + cw + 20, y, w - cw - 520, { h = row, bold = true })
+            local inset = 0
+            if self.calendar_covers then
+                local ch = row - 16
+                local cw = math.floor(ch * 2 / 3)
+                self:cover(bb, book, x, y + 8, cw, ch)
+                inset = cw + 20
+            end
+            self:text(bb, book.title, 36, x + inset, y, w - inset - 500, { h = row, bold = true })
             self:text(bb, pageCount(book.pages), 32, x + w - 480, y, 200, { align = "right", h = row })
             self:text(bb, bookDuration(book.duration), 34, x + w - 270, y, 230,
                 { align = "right", h = row, bold = true })
@@ -733,9 +766,10 @@ function StatsTabsView:calendar(bb)
     local a, b = self:panels(bb, 0.77, 0.57)
     local summary = self.wide and b or a
     local title = month(C.m) .. " " .. C.y
-    self:text(bb, title, 48, a.x + 100, a.y, a.w - 200, { serif = true, align = "center", h = 86 })
+    local nav_w = a.w - 360
+    self:text(bb, title, 48, a.x + 100, a.y, nav_w - 200, { serif = true, align = "center", h = 86 })
     for i, action in ipairs({ "prev", "next" }) do
-        local x = i == 1 and a.x or a.x + a.w - 96
+        local x = i == 1 and a.x or a.x + nav_w - 96
         local key = string.format("%04d-%02d", C.y, C.m)
         local disabled = (i == 1 and (not S.first_ym or key <= S.first_ym))
             or (i == 2 and C.y == S.year and C.m == S.month)
@@ -744,6 +778,13 @@ function StatsTabsView:calendar(bb)
         self:text(bb, i == 1 and "‹" or "›", 56, x, a.y, 96, { align = "center", h = 86, fg = fg })
         if not disabled then self:hit(action, x, a.y, 96, 86) end
     end
+
+    -- The label and switch are one target, separate from month navigation.
+    local right = a.x + a.w
+    self:text(bb, _("Covers"), 36, right - 332, a.y, 202, { align = "right", bold = true, h = 86 })
+    local toggle = ZenToggle:new{ width = self:p(110), height = self:p(56), value = self.calendar_covers }
+    toggle:paintTo(bb, self:p(right - 110), self:p(a.y + 15))
+    self:hit("calendar_covers", right - 332, a.y, 332, 86)
 
     local stats = {
         { _("Reading days"), C.days_read .. " / " .. C.days_total },
@@ -766,9 +807,11 @@ function StatsTabsView:calendar(bb)
         local x = a.x + (i - 1) * cw
         self:text(bb, wday(self.monday_first and i % 7 + 1 or i), 32, x, gy - 60,
             cw, { align = "center", h = 50, bold = true })
-        if i > 1 then self:vdiv(bb, x, gy, rows * ch) end
+        if self.calendar_covers and i > 1 then self:vdiv(bb, x, gy, rows * ch) end
     end
-    for r = 0, rows - 1 do self:rect(bb, a.x, gy + r * ch, a.w, 2, SOFT) end
+    if self.calendar_covers then
+        for r = 0, rows - 1 do self:rect(bb, a.x, gy + r * ch, a.w, 2, SOFT) end
+    end
     for d, cell in ipairs(C.cells) do
         local idx = C.lead + d - 1
         self:calendarDay(bb, cell, a.x + idx % 7 * cw, gy + math.floor(idx / 7) * ch, cw, ch)
@@ -974,6 +1017,9 @@ function StatsTabsView:onZenStatsTabsTap(_arg, ges)
             if h.id == "tab" then return self:setPage(h.data)
             elseif h.id == "prev" then self:shiftMonth(-1) return true
             elseif h.id == "next" then self:shiftMonth(1) return true
+            elseif h.id == "calendar_covers" then
+                self.calendar_covers = not self.calendar_covers
+                if self.on_calendar_covers_changed then self.on_calendar_covers_changed(self.calendar_covers) end
             elseif h.id == "details" then
                 if self.on_day_tap then self.on_day_tap(h.data.y, h.data.m, h.data.d) end
                 return true

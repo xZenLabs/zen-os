@@ -2026,6 +2026,7 @@ function Driver:handleCommand(command)
             page = view.page, show_pages = view.show_pages, book_id = view.book and view.book.id,
             book_date = view.book_date, book_pages = view.book and view.book.pages,
             book_seconds = view.book and view.book.duration, calendar_day = view.cal_d,
+            calendar_covers = view.calendar_covers,
             targets = targets, popup_title = popup_title and dimen_bounds(popup_title.dimen),
             view_id = tostring(view), snapshot_id = tostring(S),
         }

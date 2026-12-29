@@ -83,6 +83,7 @@ function M.defaultSettings()
         week_start_day = 1,
         layout = "tabs",
         count_omnibus = true,
+        calendar_covers = true,
     }
 end
 
@@ -125,6 +126,7 @@ function M.normalize(settings)
     settings.layout = settings.layout == "dashboard" and "dashboard" or "tabs"
     -- tabs: each work of an omnibus volume counts as a book of its own
     settings.count_omnibus = settings.count_omnibus ~= false
+    settings.calendar_covers = settings.calendar_covers ~= false
     local options = {}
     for _i, id in ipairs(M.ALL_WIDGET_IDS) do
         options[id] = normalize_options(id, type(widgets.options) == "table" and widgets.options[id])
@@ -145,6 +147,13 @@ end
 
 function M.save(settings)
     return PresetStore.saveSettings("stats", M.normalize(settings))
+end
+
+function M.saveCalendarCovers(enabled)
+    -- Keep dashboard options and any changes made since the tab opened intact.
+    local settings = PresetStore.getSettings("stats")
+    settings.calendar_covers = enabled ~= false
+    return PresetStore.saveSettings("stats", settings)
 end
 
 function M.enabledBlocks(settings)

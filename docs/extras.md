@@ -16,7 +16,7 @@ Open **Stats** from the Navbar. Tap a tab or swipe between the four views. Portr
 
 - **Overview** shows today's reading and the current week. Switch between minutes and pages, or tap a day for its details. The daily goal follows your Home settings, including any excluded comics. Its page count can differ from the standard pages in Stats.
 - **Books** shows current and recently finished books alongside your average reading time by weekday over the last three months.
-- **Calendar** shows each day's total minutes beside the cover of the book you spent the most time reading. A **+2** means you read two other books that day. A title initial stands in for missing artwork. Tap a date or its cover, then tap a title for its stats. **Day details** opens the full list. On busy days the button shows the book count instead.
+- **Calendar** shows each day's total minutes beside the cover of the book you spent the most time reading. A **+2** means you read two other books that day. A title initial stands in for missing artwork. Turn off **Covers** beside the month to see shaded days and minutes without artwork. ZenOS remembers your choice. Tap a date, then a title for its stats. **Day details** opens the full list. On busy days the button shows the book count instead.
 - **Data** compares reading totals and pace across periods, charts books finished over the last twelve months and shows averages per finished book.
 
 Tap a title to see your time, pages read, progress and reading dates for that book. **Book details** shows your pace and average time and pages per reading day. If the book has a saved position and a measured pace, it also estimates how long the remaining pages will take.
