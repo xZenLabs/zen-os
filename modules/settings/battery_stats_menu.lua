@@ -2,6 +2,13 @@ local _ = require("gettext")
 
 local M = {}
 
+local function time_unit(unit)
+    if type(_) == "table" and type(_.pgettext) == "function" then
+        return _.pgettext("Time", unit)
+    end
+    return _(unit)
+end
+
 function M.buildItems()
     local BatteryStats = require("common/battery_stats")
     local stats = BatteryStats.snapshot()
@@ -14,7 +21,7 @@ function M.buildItems()
         return (formatted:gsub("\u{2009}", " "))
     end
     local function rate(value)
-        return value and string.format("%.2f%%/h", value) or missing
+        return value and string.format("%.2f%%/", value) .. time_unit("h") or missing
     end
     local function row(label, value)
         return { text = label .. ": " .. value, keep_menu_open = true }
