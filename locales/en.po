@@ -936,6 +936,18 @@ msgstr "Data"
 msgid "Day details"
 msgstr "Day details"
 
+#. Type: format
+#. Context: Selected calendar date. %1 is the short weekday, %2 the day and month.
+#: view.lua
+msgid "%1, %2"
+msgstr "%1, %2"
+
+#. Type: format
+#. Context: Open the complete list of books read on the selected calendar day.
+#: view.lua
+msgid "All %1 books"
+msgstr "All %1 books"
+
 #. Type: label
 #. Context: Date of the most recent reading session for one book.
 #: view.lua

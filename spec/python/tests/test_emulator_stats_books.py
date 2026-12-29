@@ -67,7 +67,11 @@ def _tap(driver, action, index=None):
         target = next((t for t in state["targets"]
                        if t["action"] == action and t.get("index") == index), None)
     assert target, (action, index, state)
-    x = target["x"] + (20 if action in ("book", "popup_title") else target["w"] // 2)
+    if action == "pick":
+        # Select the date by tapping the cover, on the right of the day cell.
+        x = target["x"] + target["w"] * 3 // 4
+    else:
+        x = target["x"] + (20 if action in ("book", "popup_title") else target["w"] // 2)
     y = target["y"] + target["h"] // 2
     assert driver.command("screen_tap", x=x, y=y)["ok"]
     return _state(driver)

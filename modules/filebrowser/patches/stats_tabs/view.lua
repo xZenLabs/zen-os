@@ -205,23 +205,37 @@ function StatsTabsView:tabs(bb)
     bar:free()
 end
 
-function StatsTabsView:cover(bb, item, x, y, w, h)
-    local key = tostring(item.id) .. ":" .. w .. "x" .. h
+-- Keep scaled covers (including misses) only while visible. A month may
+-- repeat the same book on many dates, or multiple parts of one omnibus.
+local function releaseCovers(covers, keep)
+    for key, c in pairs(covers) do
+        if not (keep and keep[key]) then
+            if c and c.free then pcall(c.free, c) end
+            covers[key] = nil
+        end
+    end
+end
+
+function StatsTabsView:cover(bb, item, x, y, w, h, border)
+    local pw, ph = self:p(w), self:p(h)
+    local key = (item.file or "") .. ":" .. pw .. "x" .. ph
+    self.visible_covers[key] = true
     local entry = self.covers[key]
     if entry == nil then
         entry = false
         local ok, Cover = pcall(require, "common/cover_utils")
-        if ok and Cover and Cover.makeCover and item.file then
+        if ok and Cover and Cover.makeCover and item.file and item.file ~= "" then
             local ok2, cbb = pcall(Cover.makeCover, item.file, nil, {
-                is_folder = false, width = self:p(w), height = self:p(h), real_only = true,
+                is_folder = false, width = pw, height = ph, real_only = true,
             })
             if ok2 and cbb and cbb.getWidth then entry = cbb end
         end
         self.covers[key] = entry
     end
     if entry then
-        bb:blitFrom(entry, self:p(x), self:p(y), 0, 0, math.min(entry:getWidth(), self:p(w)),
-            math.min(entry:getHeight(), self:p(h)))
+        local bw, bh = math.min(entry:getWidth(), pw), math.min(entry:getHeight(), ph)
+        bb:blitFrom(entry, self:p(x) + math.floor((pw - bw) / 2),
+            self:p(y) + math.floor((ph - bh) / 2), 0, 0, bw, bh)
     else
         -- A small bookplate scales from the shelf thumbnails to the full detail.
         self:rect(bb, x, y, w, h, G(240))
@@ -234,19 +248,19 @@ function StatsTabsView:cover(bb, item, x, y, w, h)
             self:rect(bb, x + w * 0.36, y + h * f, w * 0.34, 2, MID)
         end
     end
-    self:outline(bb, x, y, w, h, Blitbuffer.COLOR_BLACK, 2)
+    self:outline(bb, x, y, w, h, border or Blitbuffer.COLOR_BLACK, 2)
 end
 
 -- Portrait sections are stacked, while landscape uses the same sections
 -- side by side. Hits and drawing share these coordinates.
-function StatsTabsView:panels(bb, fraction)
+function StatsTabsView:panels(bb, fraction, wide_fraction)
     local top = self.detail_only and 24 or TOP
     local w, h = self.grid_w - X * 2, self.bottom - top - 24
     if self.wide then
-        local col = (w - 2 * GAP) / 2
-        self:rect(bb, self.grid_w / 2, top, 2, h, SOFT)
+        local col = math.floor((w - 2 * GAP) * (wide_fraction or 0.5))
+        self:rect(bb, X + col + GAP, top, 2, h, SOFT)
         return { x = X, y = top, w = col, h = h },
-            { x = X + col + 2 * GAP, y = top, w = col, h = h }
+            { x = X + col + 2 * GAP, y = top, w = w - 2 * GAP - col, h = h }
     end
     local first = math.floor(h * fraction)
     self:rect(bb, X, top + first, w, 3, Blitbuffer.COLOR_BLACK)
@@ -306,6 +320,11 @@ local function bookLabel(b)
     return b.author or ""
 end
 
+local function bookDuration(sec)
+    if sec > 0 and sec < 59.5 then return T(_("%1 sec"), int(sec)) end
+    return hm(sec)
+end
+
 -- All book lists use the same tap target and a fixed thumbnail size per row.
 function StatsTabsView:bookRow(bb, x, y, w, h, b, kind)
     local reading, log = kind == "reading", kind == "log"
@@ -322,7 +341,7 @@ function StatsTabsView:bookRow(bb, x, y, w, h, b, kind)
         figure = int(100 * b.pct) .. "%"
         info = T(_("%1 / %2 pages"), b.cur, b.total)
     elseif log then
-        figure, info = hm(b.duration), pageCount(b.pages)
+        figure, info = bookDuration(b.duration), pageCount(b.pages)
     else
         figure, info = dayMonth(b.last - self.S.shift), hm(b.dur)
     end
@@ -377,11 +396,6 @@ function StatsTabsView:allBooks(selected)
     }
     UIManager:show(picker)
     return true
-end
-
-local function bookDuration(sec)
-    if sec > 0 and sec < 59.5 then return T(_("%1 sec"), int(sec)) end
-    return hm(sec)
 end
 
 -- The header and lifetime totals stay in place when switching to Activity.
@@ -651,12 +665,72 @@ function StatsTabsView:books(bb)
 end
 
 
-local SHADES = { G(239), G(221), G(187), G(153) }
+-- The entire cell selects the day. Its cover represents the longest read,
+-- but its minutes include every title, including those behind the +N.
+function StatsTabsView:calendarDay(bb, cell, x, y, w, h)
+    local selected = cell.d == self.cal_d and not cell.future
+    local fg = cell.future and FUTURE or Blitbuffer.COLOR_BLACK
+    if not cell.future then self:hit("pick", x, y, w, h, cell.d) end
+    if selected then
+        self:rrect(bb, x + 4, y + 4, w - 8, h - 8, Accent.color(), 8)
+        fg = Accent.foreground()
+    end
+    local cw = math.floor(math.min(w * 0.47, h * 0.54))
+    local ch = math.floor(cw * 1.5)
+    local th = math.min(h - 16, 116)
+    local tx, ty, tw = x + 4, y + (h - th) / 2, w - cw - 16
+    self:text(bb, cell.d, 34, tx, ty, tw, { bold = cell.book ~= nil or selected, align = "center", fg = fg, h = 40 })
+    if cell.today then self:rect(bb, tx + tw / 2 - 21, ty + 40, 42, 4, fg) end
+    if cell.book then
+        self:cover(bb, cell.book, x + w - cw - 9, y + (h - ch) / 2, cw, ch, selected and fg or nil)
+        if cell.book_count > 1 then
+            self:text(bb, "+" .. (cell.book_count - 1), 24, tx, ty + 44, tw,
+                { align = "center", bold = true, fg = fg, h = th - 76 })
+        end
+    end
+    if cell.sec > 0 and not cell.future then
+        local mins = cell.sec < 60 and "<1" or int(cell.sec / 60)
+        self:text(bb, T(_("%1m"), mins), #mins > 2 and 21 or 25, tx, ty + th - 32, tw,
+            { align = "center", fg = fg, h = 32 })
+    end
+end
+
+function StatsTabsView:calendarBooks(bb, p, date, weekday)
+    local list = Data.dayBooks(self.S, date.y, date.m, date.d)
+    local limit = math.min(#list, self.wide and 6 or 2)
+    local label = T(_("%1, %2"), wday(weekday), T(_("%1 %2"), date.d,
+        self.wide and monthShort(date.m) or month(date.m)))
+    local action = #list > limit and T(_("All %1 books"), #list) or _("Day details")
+    self:heading(bb, p, label, #list > 0 and action .. " ›" or nil, "details", date)
+    if limit == 0 then
+        self:text(bb, _("No reading logged."), 34, p.x, p.y + 100, p.w, { fg = MID })
+        return
+    end
+    local row = math.min(self.wide and 236 or 142, (p.h - 82) / limit)
+    for i = 1, limit do
+        local book, x, w = list[i], p.x, p.w
+        local y = p.y + 82 + (i - 1) * row
+        if i > 1 then self:rect(bb, x, y, w, 2, SOFT) end
+        if self.wide then
+            self:bookRow(bb, x, y, w, row, book, "log")
+        else
+            local ch = row - 16
+            local cw = math.floor(ch * 2 / 3)
+            self:cover(bb, book, x, y + 8, cw, ch)
+            self:text(bb, book.title, 36, x + cw + 20, y, w - cw - 520, { h = row, bold = true })
+            self:text(bb, pageCount(book.pages), 32, x + w - 480, y, 200, { align = "right", h = row })
+            self:text(bb, bookDuration(book.duration), 34, x + w - 270, y, 230,
+                { align = "right", h = row, bold = true })
+            self:text(bb, "›", 46, x + w - 32, y, 32, { align = "right", h = row })
+            self:hit("book", x, y, w, row, book)
+        end
+    end
+end
 
 function StatsTabsView:calendar(bb)
     local S = self.S
     local C = Data.calendar(S, self.cal_y, self.cal_m, self.monday_first)
-    local a, b = self:panels(bb, 0.78)
+    local a, b = self:panels(bb, 0.77, 0.57)
     local summary = self.wide and b or a
     local title = month(C.m) .. " " .. C.y
     self:text(bb, title, 48, a.x + 100, a.y, a.w - 200, { serif = true, align = "center", h = 86 })
@@ -685,55 +759,27 @@ function StatsTabsView:calendar(bb)
         self:text(bb, pair[1], 30, x, sy + 62, sw, { align = "center", fg = MID, h = 46 })
     end
 
-    local gap = 9
     local rows = math.ceil((C.lead + C.days) / 7)
     local gy = a.y + (self.wide and 172 or 290)
-    local cw, ch = (a.w + gap) / 7, (a.y + a.h - gy + gap) / rows
+    local cw, ch = a.w / 7, (a.y + a.h - gy) / rows
     for i = 1, 7 do
-        self:text(bb, wday(self.monday_first and i % 7 + 1 or i), 32, a.x + (i - 1) * cw, gy - 60,
-            cw - gap, { align = "center", h = 50, bold = true })
+        local x = a.x + (i - 1) * cw
+        self:text(bb, wday(self.monday_first and i % 7 + 1 or i), 32, x, gy - 60,
+            cw, { align = "center", h = 50, bold = true })
+        if i > 1 then self:vdiv(bb, x, gy, rows * ch) end
     end
+    for r = 0, rows - 1 do self:rect(bb, a.x, gy + r * ch, a.w, 2, SOFT) end
     for d, cell in ipairs(C.cells) do
         local idx = C.lead + d - 1
-        local x, y = a.x + idx % 7 * cw, gy + math.floor(idx / 7) * ch
-        local w, h = cw - gap, ch - gap
-        local fg = cell.future and FUTURE or Blitbuffer.COLOR_BLACK
-        if not cell.future then
-            self:hit("pick", x, y, w, h, d)
-            if d == self.cal_d then
-                self:rrect(bb, x, y, w, h, Accent.color(), 10)
-                fg = Accent.foreground()
-            else
-                if cell.shade > 0 then self:rrect(bb, x, y, w, h, SHADES[cell.shade], 10) end
-                self:rbox(bb, x, y, w, h, cell.today and 6 or 2, 10, cell.today and Accent.color() or G(150))
-            end
-            local duration = cell.sec == 0 and "–" or T(_("%1 min"), int(cell.sec / 60))
-            self:text(bb, duration, 28, x, y + h / 2, w, { align = "center", fg = fg, h = h / 2 })
-        end
-        self:text(bb, d, 34, x, y, w, { bold = true, align = "center", fg = fg, h = h / 2 })
+        self:calendarDay(bb, cell, a.x + idx % 7 * cw, gy + math.floor(idx / 7) * ch, cw, ch)
     end
 
     if self.wide then
-        self:rect(bb, b.x, b.y + 154, b.w, 3, MID)
-        b.y, b.h = b.y + 188, b.h - 188
+        self:rect(bb, b.x, b.y + 132, b.w, 3, MID)
+        b.y, b.h = b.y + 150, b.h - 150
     end
-    local list = Data.dayBooks(S, C.y, C.m, self.cal_d)
-    local date = { y = C.y, m = C.m, d = self.cal_d }
-    self:heading(bb, b, T(_("%1 %2"), date.d, month(C.m)),
-        #list > 0 and _("Day details") .. " ›" or nil, "details", date)
-    if #list == 0 then
-        self:text(bb, _("No reading logged."), 34, b.x, b.y + 100, b.w, { fg = MID })
-    end
-    local limit = math.min(#list, self.wide and 6 or 2)
-    for i = 1, limit do
-        local book = list[i]
-        local y = b.y + 88 + (i - 1) * 78
-        self:text(bb, book.title, 35, b.x, y, b.w - 500, { h = 74 })
-        self:text(bb, pageCount(book.pages), 32, b.x + b.w - 480, y, 200, { align = "right", h = 74 })
-        self:text(bb, hm(book.duration), 32, b.x + b.w - 270, y, 230, { align = "right", h = 74, bold = true })
-        self:text(bb, "›", 46, b.x + b.w - 32, y, 32, { align = "right", h = 74 })
-        self:hit("book", b.x, y, b.w, 78, book)
-    end
+    local weekday = (C.lead + self.cal_d - 1 + (self.monday_first and 1 or 0)) % 7 + 1
+    self:calendarBooks(bb, b, { y = C.y, m = C.m, d = self.cal_d }, weekday)
 end
 
 function StatsTabsView:totals(bb)
@@ -814,6 +860,7 @@ end
 function StatsTabsView:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     self.hits = {}
+    self.visible_covers = {}
     local path = Background.library_path()
     self.wallpaper = path ~= ""
         and Background.paintScreenRegion(bb, x, y, x, y, self.dimen.w, self.dimen.h, path)
@@ -841,6 +888,7 @@ function StatsTabsView:paintTo(bb, x, y)
         elseif self.page == 3 then self:calendar(buf)
         else self:totals(buf) end
     end)
+    releaseCovers(self.covers, self.visible_covers)
     if not ok then
         require("common/zen_logger").new("stats_tabs").warn("paint failed:", err)
     end
@@ -850,6 +898,7 @@ end
 
 --- Replace the snapshot in place so rollover keeps the current tab and detail.
 function StatsTabsView:setData(S, error_text)
+    releaseCovers(self.covers)
     local previous, book = self.S, self.book
     self.S, self.error_text, self.loading = S, error_text, false
     self.book = nil
@@ -956,10 +1005,7 @@ function StatsTabsView:onZenStatsTabsSwipe(_arg, ges)
 end
 
 function StatsTabsView:free()
-    for _id, c in pairs(self.covers) do
-        if c and c.free then pcall(c.free, c) end
-    end
-    self.covers = {}
+    releaseCovers(self.covers)
 end
 
 function StatsTabsView:onCloseWidget()

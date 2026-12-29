@@ -103,6 +103,59 @@ describe("reading statistics tabs", function()
 
     for _, size in ipairs({ { 600, 710 }, { 800, 465 } }) do
         local w, h = unpack(size)
+        it("paints one daily cover inside its date target at " .. w .. "x" .. h, function()
+            local View = require("modules/filebrowser/patches/stats_tabs/view")
+            local reads = {}
+            ZenSpec.replace("common/cover_utils", {
+                makeCover = function(path, _chooser, opts)
+                    reads[#reads + 1] = { path, opts.real_only }
+                    if path == "/missing.epub" then return nil end
+                    local art = BB.new(opts.width, opts.height, BB.TYPE_BB8)
+                    art:fill(BB.Color8(86))
+                    return art
+                end,
+            })
+            local S = snapshot()
+            S.by_id[1].meta.file = "/shared.epub"
+            S.by_id[4].meta.file = "/shared.epub"
+            S.by_id[5].meta.file = "/missing.epub"
+            view = View:new{ width = w, height = h, S = S }
+            buffer = BB.new(w + 14, h + 22, BB.TYPE_BB8)
+            view:setPage(3)
+            view:selectDate(2026, 12, 17)
+            paint()
+            assert.is_true(labels["No reading logged."])
+            assert.is_true(labels["30m"] and labels["15m"] and labels["+2"])
+            assert.are.same({ { "/shared.epub", true } }, reads)
+            local seen = {}
+            for _, target in ipairs(view.hits) do
+                if target.id == "pick" then
+                    local x = 7 + view.ox + target.x + math.floor(target.w * 0.75)
+                    local y = 11 + target.y + math.floor(target.h / 2)
+                    local pixel = buffer:getPixel(x, y):getColor8().a
+                    if pixel == 86 then seen[#seen + 1] = target.data end
+                    assert.is_true(target.data <= 19)
+                end
+            end
+            assert.are.same({ 18, 19 }, seen)
+            tap("pick", 19)
+            assert.is_true(labels[w > h and "Sat, 19 Dec" or "Sat, 19 December"])
+            assert.is_true(labels[w > h and "Day details ›" or "All 3 books ›"])
+            assert.are.equal(2, #reads) -- one more size for the list
+            paint()
+            assert.are.equal(2, #reads)
+            tap("prev") -- November spans six Monday-first rows.
+            assert.is_true(labels["B"] and labels["10m"])
+            for _, cover in pairs(view.covers) do assert.is_false(cover) end
+            local misses = #reads
+            paint()
+            assert.are.equal(misses, #reads)
+            view:setData(snapshot())
+            assert.is_nil(next(view.covers))
+            paint()
+            assert.are.equal(misses, #reads)
+        end)
+
         it("switches between a book's pace and activity at " .. w .. "x" .. h, function()
             local View = require("modules/filebrowser/patches/stats_tabs/view")
             buffer = BB.new(w + 14, h + 22, BB.TYPE_BB8)

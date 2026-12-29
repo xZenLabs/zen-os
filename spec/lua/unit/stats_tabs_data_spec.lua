@@ -177,6 +177,58 @@ describe("stats tabs data", function()
         assert.are.same({}, Data.dayBooks(S, 2026, 10, 14))
     end)
 
+    it("uses the first day-log book for the cover and counts even brief reads", function()
+        local t = os.time{ year = 2026, month = 10, day = 13, hour = 12 }
+        local S = Data.compute(make_fetch({
+            { 1, "Zed" }, { 2, "Twins", "Author A", 100, "aaa" }, { 10, "Twins", "Author B" },
+        }, {
+            { 1, t, 20, 1, 100 }, { 10, t + 20, 20, 1, 100 },
+            { 2, t + 40, 10, 1, 100 }, { 2, t + 50, 10, 2, 100 },
+            { 2, t + 86400, 1, 3, 100 }, { 1, t + 86500, 25, 2, 100 },
+            { 1, t + 172800, 30, 3, 100 }, -- incorrectly dated in the future
+        }), { { md5 = "aaa", file = "/a.epub" } }, t + 87000)
+        local cells = Data.calendar(S, 2026, 10, true).cells
+        local list = Data.dayBooks(S, 2026, 10, 13)
+        assert.are.same({ 2, 10, 1 }, { list[1].id, list[2].id, list[3].id })
+        assert.are.same(list[1], cells[13].book)
+        assert.are.same({ 3, "/a.epub", 20, 2 },
+            { cells[13].book_count, cells[13].book.file, cells[13].book.duration, cells[13].book.pages })
+        assert.are.same({ 2, 1, "Zed" }, { cells[14].book_count, cells[14].book.id, cells[14].book.title })
+        assert.is_nil(cells[14].book.file)
+        for _, d in ipairs({ 12, 15 }) do
+            assert.is_nil(cells[d].book)
+            assert.are.equal(0, cells[d].book_count)
+        end
+    end)
+
+    it("counts every book ID on a busy day regardless of shared titles or duration", function()
+        local t = os.time{ year = 2026, month = 10, day = 13, hour = 12 }
+        local books, stats, seconds = {}, {}, { 1, 30, 59, 60, 299, 300, 599, 600, 780 }
+        for i, sec in ipairs(seconds) do
+            books[i] = { i, "Same title" }
+            stats[i] = { i, t + i * 900, sec, 1, 100 }
+        end
+        local S = Data.compute(make_fetch(books, stats), {}, t + 9000)
+        local cell = Data.calendar(S, 2026, 10, true).cells[13]
+        assert.are.same({ 9, 9, 780 }, { cell.book_count, cell.book.id, cell.book.duration })
+    end)
+
+    it("breaks ties across tracked and legacy IDs and omits page-only estimates from cover counts", function()
+        local now = os.time{ year = 2026, month = 10, day = 16, hour = 12 }
+        local S = Data.compute(make_fetch({ { 1, "Same", "A" } }, { { 1, now - 90, 90, 1, 100 } }), {
+            { file = "/other.epub", title = "Same", authors = "B", status = "complete" },
+            { file = "/pages.epub", title = "Pages", status = "complete" },
+        }, now, { books = {
+            { path = "/other.epub", start = "2026-10-16", finish = "2026-10-16", sec = 90, pages = 1 },
+            { path = "/pages.epub", start = "2026-10-15", finish = "2026-10-16", sec = 0, pages = 10 },
+        } })
+        local cells = Data.calendar(S, 2026, 10, false).cells
+        assert.is_nil(cells[15].book)
+        assert.are.equal(0, cells[15].book_count)
+        assert.are.same({ 2, 1 }, { cells[16].book_count, cells[16].book.id })
+        assert.are.same(Data.dayBooks(S, 2026, 10, 16)[1], cells[16].book)
+    end)
+
     it("keeps same-titled books separate, including titles outside the short shelves", function()
         local now = os.time{ year = 2026, month = 10, day = 16, hour = 12 }
         local books = {
@@ -213,7 +265,9 @@ describe("stats tabs data", function()
         assert.is_nil(S.days["2026-12-01"])
         assert.are.same({ 660, 11 }, { S.today_sec, S.today_pages })
         assert.are.same({ ["2026-11"] = 1 }, S.finished_by_month)
-        assert.is_true(Data.calendar(S, 2026, 11, true).cells[30].today)
+        local today = Data.calendar(S, 2026, 11, true).cells[30]
+        assert.is_true(today.today)
+        assert.are.same({ 1, 660, 11 }, { today.book_count, today.book.duration, today.book.pages })
         assert.are.same({ { id = 1, title = "Night Book", author = "Author A", file = "/books/a.epub",
             duration = 660, pages = 11 } }, Data.dayBooks(S, 2026, 11, 30))
 
@@ -294,6 +348,9 @@ describe("stats tabs data", function()
         assert.are.same({ 150, 75, 0.5, 780, 1 }, { second.pages, second.cur, second.pct, second.dur, second.read_days })
         local row = Data.dayBooks(S, 2026, 10, 16)[1]
         assert.are.same({ first.id, "/books/pair.epub", "Author A", 1.5 }, { row.id, row.file, row.author, row.pages })
+        local cell = Data.calendar(S, 2026, 10, false).cells[16]
+        assert.are.equal(2, cell.book_count)
+        assert.are.same(row, cell.book)
 
         meta[1].status = "complete"
         local complete = Data.compute(fetch, meta, day2 + 3600).recent[1]
@@ -352,6 +409,9 @@ describe("stats tabs data", function()
         assert.are.same({ 600, 15, 2 }, { week.sec, week.pages, week.days_read })
         assert.are.same({ { id = "L1", title = "Old", author = "Author", file = "/old.epub",
             duration = 300, pages = 7.5 } }, Data.dayBooks(S, 2026, 10, 16))
+        local cell = Data.calendar(S, 2026, 10, true).cells[16]
+        assert.are.equal(1, cell.book_count)
+        assert.are.same(Data.dayBooks(S, 2026, 10, 16)[1], cell.book)
         assert.are.equal(0, #S.recent)
         local item = Data.bookInfo(S, Data.allBooks(S)[1].id)
         assert.are.same({ "L1", 600, 15, true }, { item.id, item.dur, item.dpages, item.finished })

@@ -82,6 +82,62 @@ describe("cover utility policy", function()
         assert.are.equal("generated", CoverUtils.makeCover("/empty.epub"))
     end)
 
+    it("reuses rendered real artwork only when fresh metadata permits it", function()
+        local info = { cover_fetched = "Y", has_cover = "Y" }
+        ZenSpec.replace("common/cover_decode_cache", { getFreshMetadata = function() return info end })
+        ZenSpec.replace("common/cover_render_cache", {
+            get = function(_self, path, w, h)
+                assert.are.same({ "/book.epub", 40, 60 }, { path, w, h })
+                return "cached"
+            end,
+        })
+        ZenSpec.replace("bookinfomanager", {
+            getBookInfo = function() error("unexpected cover decode") end,
+        })
+        ZenSpec.unload("common/cover_utils")
+        CoverUtils = require("common/cover_utils")
+
+        local opts = { real_only = true, width = 80, height = 60 }
+        assert.is_nil(CoverUtils.makeCover("/book.epub", nil, { real_only = true, height = 1 }))
+        assert.are.same({ "cached", 40, 60, "single", "real_cover" },
+            { CoverUtils.makeCover("/book.epub", nil, opts) })
+        info.ignore_cover = "Y"
+        assert.is_nil(CoverUtils.makeCover("/book.epub", nil, opts))
+        info.ignore_cover, info.has_cover = nil, nil
+        assert.is_nil(CoverUtils.makeCover("/book.epub", nil, opts))
+    end)
+
+    it("frees rejected real-only bitmaps and lets the renderer own accepted ones", function()
+        local freed = 0
+        local info = { has_cover = "Y", cover_fetched = "Y", ignore_cover = "Y" }
+        ZenSpec.replace("bookinfomanager", {
+            getBookInfo = function()
+                info.cover_bb = { free = function() freed = freed + 1 end }
+                return info
+            end,
+        })
+        ZenSpec.replace("common/cover_render_cache", {
+            get = function() end,
+            put = function() end,
+            render = function(_self, _path, source)
+                source:free()
+                return nil -- even a failed resize consumes the source
+            end,
+        })
+        ZenSpec.unload("common/cover_utils")
+        CoverUtils = require("common/cover_utils")
+
+        local opts = { real_only = true }
+        assert.is_nil(CoverUtils.makeCover("/book.epub", nil, opts))
+        assert.are.equal(1, freed)
+        info.ignore_cover, info.cover_fetched = nil, nil
+        assert.is_nil(CoverUtils.makeCover("/book.epub", nil, opts))
+        assert.are.equal(2, freed)
+        info.cover_fetched = "Y"
+        assert.is_nil(CoverUtils.makeCover("/book.epub", nil, opts))
+        assert.are.equal(3, freed)
+    end)
+
     it("describes each empty home-book source", function()
         assert.are.equal("Start reading a book to fill this space.",
             CoverUtils.getEmptyPlaceholderText("recently_read"))

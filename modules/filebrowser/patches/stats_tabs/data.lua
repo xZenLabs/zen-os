@@ -12,11 +12,8 @@ local SESSION_GAP = 3600       -- pause longer than this starts a new session
 local MIN_BOOK_SECONDS = 600   -- less than this: a book has no real statistics
 local READING_DAYS = 14        -- "currently reading" = status reading + read within this many days
 local MIN_READ_DAY_SEC = 300   -- "reading days per book": at least 5 minutes that day
-local MIN_DAY_BOOK_SEC = 600   -- calendar: only books read at least 10 min that day
-local CAL_BOOKS = 6            -- calendar: numbered books per month, the rest is "+"
 local RECENT_DAYS = 14         -- "recently finished": a third book only if finished within this many days
 local LIST_SLOTS = 5           -- rows shared by "currently reading" and "recently finished"
-Data.OTHERS = 99
 
 local function ymKey(y, m) return string.format("%04d-%02d", y, m) end
 
@@ -725,6 +722,15 @@ function Data.allBooks(S)
     return list
 end
 
+-- Calendar covers and the day log share the same order, even for duplicate
+-- titles. Database IDs are numbers; omnibus parts and legacy IDs are strings.
+local function dayBookBefore(a, b)
+    if a.duration ~= b.duration then return a.duration > b.duration end
+    if a.title ~= b.title then return a.title < b.title end
+    if type(a.id) ~= type(b.id) then return type(a.id) == "number" end
+    return a.id < b.id
+end
+
 --- Books read on one day, longest first. Duration is in seconds and pages
 --- are the day's standard pages, independent of the book's full length.
 function Data.dayBooks(S, y, m, d)
@@ -733,10 +739,7 @@ function Data.dayBooks(S, y, m, d)
     for id in pairs(day and day.books or {}) do
         list[#list + 1] = dayBook(S, day, id)
     end
-    table.sort(list, function(a, b)
-        if a.duration ~= b.duration then return a.duration > b.duration end
-        return a.title < b.title
-    end)
+    table.sort(list, dayBookBefore)
     return list
 end
 
@@ -746,63 +749,32 @@ function Data.calendar(S, y, m, monday_first)
     local n = daysInMonth(y, m)
     local first_wd = tonumber(os.date("%w", noon(y, m, 1)))   -- Sunday = 0
     if monday_first then first_wd = (first_wd + 6) % 7 end
-    local per_book = {}
-    local last_seen = {}
-    for d = 1, n do
-        local day = S.days[string.format("%04d-%02d-%02d", y, m, d)]
-        if day then
-            for id, sec in pairs(day.books) do
-                if sec >= MIN_DAY_BOOK_SEC then
-                    per_book[id] = (per_book[id] or 0) + sec
-                    last_seen[id] = d
-                end
-            end
-        end
-    end
-    local order = {}
-    for id in pairs(per_book) do order[#order + 1] = id end
-    table.sort(order, function(a, b)
-        if per_book[a] ~= per_book[b] then return per_book[a] > per_book[b] end
-        if last_seen[a] ~= last_seen[b] then return last_seen[a] > last_seen[b] end
-        return tostring(a) < tostring(b)
-    end)
-    local number = {}
-    local legend = {}
-    for i = 1, math.min(CAL_BOOKS, #order) do
-        number[order[i]] = i
-        legend[#legend + 1] = { n = i, title = S.by_id[order[i]] and S.by_id[order[i]].title or "?" }
-    end
     local cells = {}
-    local today_ym = ymKey(S.year, S.month) == ymKey(y, m)
+    local ym, current_ym = ymKey(y, m), ymKey(S.year, S.month)
+    local today_ym = ym == current_ym
     local month_sec, days_read = 0, 0
     for d = 1, n do
         local key = string.format("%04d-%02d-%02d", y, m, d)
         local day = S.days[key]
-        local c = { d = d, sec = day and day.sec or 0, marks = {} }
-        c.future = today_ym and d > S.day or (ymKey(y, m) > ymKey(S.year, S.month))
+        local c = { d = d, sec = day and day.sec or 0, book_count = 0 }
+        c.future = ym > current_ym or (today_ym and d > S.day)
         c.today = today_ym and d == S.day
         if day then
             month_sec = month_sec + day.sec
             if day.sec >= 60 then days_read = days_read + 1 end
-            local set = {}
             for id, sec in pairs(day.books) do
-                if sec >= MIN_DAY_BOOK_SEC then set[#set + 1] = number[id] or Data.OTHERS end
-            end
-            table.sort(set)
-            local seen = {}
-            for _i, v in ipairs(set) do
-                if not seen[v] then seen[v] = true; c.marks[#c.marks + 1] = v end
+                if not c.future and sec > 0 then
+                    c.book_count = c.book_count + 1
+                    local book = dayBook(S, day, id)
+                    if not c.book or dayBookBefore(book, c.book) then c.book = book end
+                end
             end
         end
-        local mins = c.sec / 60
-        c.shade = (c.sec < 60 and 0) or (mins < 30 and 1) or (mins < 60 and 2) or (mins < 100 and 3) or 4
         cells[d] = c
     end
-    local others = false
-    for _i, id in ipairs(order) do if not number[id] then others = true end end
-    local mo = S.months[ymKey(y, m)]
+    local mo = S.months[ym]
     return {
-        y = y, m = m, days = n, lead = first_wd, cells = cells, legend = legend, others = others,
+        y = y, m = m, days = n, lead = first_wd, cells = cells,
         sec = month_sec, days_read = days_read,
         days_total = today_ym and S.day or n,
         sessions = mo and mo.sessions or 0,
