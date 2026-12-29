@@ -621,9 +621,50 @@ local function dayBook(S, day, id)
         pages = day and day.book_pages and day.book_pages[id] or 0 }
 end
 
---- An open log entry can outlive its reading day.
-function Data.todayBook(S, id)
-    return dayBook(S, S.days[dayKey(S.now - S.shift)], id)
+--- An explicit day stays fixed. Only the Overview log follows Today.
+function Data.bookForDay(S, id, date)
+    local key = date and string.format("%04d-%02d-%02d", date.y, date.m, date.d)
+        or dayKey(S.now - S.shift)
+    return dayBook(S, S.days[key], id)
+end
+
+--- Resolve by ID, including books that no longer fit on either short shelf.
+function Data.bookInfo(S, id)
+    local b = S.by_id[id]
+    if not b then return end
+    for _i, shelf in ipairs({ S.reading, S.recent }) do
+        for _j, entry in ipairs(shelf) do
+            if entry.id == id then return entry end
+        end
+    end
+    local m = b.meta or {}
+    local total = pagesOf(m, b)
+    local finished = m.status == "complete"
+    local pct = finished and 1 or m.percent
+    if pct then pct = math.max(0, math.min(1, pct)) end
+    return {
+        id = id, title = m.list_title or b.title, author = firstAuthor(b), file = m.file,
+        dur = b.dur, dpages = b.dpages, read_days = b.read_days,
+        first = b.first, last = b.last, finished = finished,
+        pct = pct, total = total, cur = pct and math.floor(total * pct + 0.5),
+        omni_k = m.omni_k, omni_n = m.omni_n, omni_name = m.omni_name,
+    }
+end
+
+--- Build the picker only on request. Omnibus rows already belong to their parts.
+function Data.allBooks(S)
+    local list = {}
+    for id, book in pairs(S.by_id) do
+        if book.dur > 0 or book.dpages > 0 then
+            list[#list + 1] = { id = id, title = book.title, author = firstAuthor(book), dur = book.dur }
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.title ~= b.title then return a.title < b.title end
+        if a.author ~= b.author then return a.author < b.author end
+        return tostring(a.id) < tostring(b.id)
+    end)
+    return list
 end
 
 --- Books read on one day, longest first. Duration is in seconds and pages

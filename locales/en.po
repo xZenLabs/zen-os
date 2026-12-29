@@ -234,6 +234,12 @@ msgstr "%1 of reading time"
 msgid "%1 pages"
 msgstr "%1 pages"
 
+#. Type: label
+#. Context: One page read on the selected day.
+#: view.lua
+msgid "1 page"
+msgstr "1 page"
+
 #. Type: format
 #. Context: add(with_covers({ icon = icon("book_open"), stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages), stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
 #: reading_wrapped.lua:361
@@ -881,6 +887,12 @@ msgstr "Data"
 #: view.lua:379 view.lua:544
 msgid "Day details"
 msgstr "Day details"
+
+#. Type: label
+#. Context: Date of the most recent reading session for one book.
+#: view.lua
+msgid "Last read"
+msgstr "Last read"
 
 #. Type: format
 #. Context: Reading statistics, tabbed layout.

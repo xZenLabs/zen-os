@@ -2007,10 +2007,26 @@ function Driver:handleCommand(command)
         local view = menu and find_upvalue(menu._zen_stats_rebuild, "view")
         local S = view and view.S
         if not S then return { ok = false, error = "Stats not ready" } end
+        local targets = {}
+        for _i, hit in ipairs(view.hits) do
+            targets[#targets + 1] = {
+                action = hit.id, index = type(hit.data) == "number" and hit.data or nil,
+                x = view.dimen.x + view.ox + hit.x, y = view.dimen.y + hit.y, w = hit.w, h = hit.h,
+            }
+        end
+        local popup_title
+        if params.title then
+            popup_title = find_descendant(UIManager:getTopmostVisibleWidget(), function(widget)
+                return widget.dimen and type(widget[1]) == "table" and widget[1].text == params.title
+            end)
+        end
         return {
             ok = true, year = S.year, month = S.month, day = S.day, shift = S.shift,
             today_pages = S.today_pages, today_sec = S.today_sec, goal = view.goal,
             page = view.page, show_pages = view.show_pages, book_id = view.book and view.book.id,
+            book_date = view.book_date, book_pages = view.book and view.book.pages,
+            book_seconds = view.book and view.book.duration, calendar_day = view.cal_d,
+            targets = targets, popup_title = popup_title and dimen_bounds(popup_title.dimen),
             view_id = tostring(view), snapshot_id = tostring(S),
         }
     end

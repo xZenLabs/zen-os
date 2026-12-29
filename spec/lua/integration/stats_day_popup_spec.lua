@@ -35,7 +35,7 @@ describe("stats day popup page buttons", function()
         shown_dialog, dirty_parent = nil, nil
         books = {}
         for i = 1, 8 do
-            books[i] = { title = "Book " .. i, duration = 600, pages = 10 }
+            books[i] = { book_id = i, title = "Book " .. i, duration = 600, pages = 10 }
         end
         ZenSpec.replace("device", {
             screen = {
@@ -49,6 +49,7 @@ describe("stats day popup page buttons", function()
         })
         ZenSpec.replace("ui/uimanager", {
             show = function(_self, dialog) shown_dialog = dialog end,
+            close = function(_self, dialog) assert.are.equal(shown_dialog, dialog); shown_dialog = nil end,
             setDirty = function(_self, parent) dirty_parent = parent end,
         })
         ZenSpec.replace("ui/bidi", { mirroredUILayout = function() return false end })
@@ -145,5 +146,26 @@ describe("stats day popup page buttons", function()
         assert.is_false(scroll:onScrollPageDown())
         assert.is_false(scroll:onScrollPageUp())
         assert.are.equal(0, scroll:getScrolledOffset().y)
+    end)
+
+    it("opens the tapped card by ID and restores the scrolled list on Back", function()
+        books[1].title = books[8].title
+        ZenSpec.replace("modules/filebrowser/patches/stats_tabs/source", {
+            load = function() return {} end,
+        })
+        ZenSpec.replace("modules/filebrowser/patches/stats_tabs/data", {
+            bookInfo = function(_s, id) return { id = id } end,
+        })
+        ZenSpec.replace("modules/filebrowser/patches/stats_tabs/view", Widget)
+        local scroll = open_popup()
+        scroll:scrollToRatio(nil, 1)
+        local y = scroll:getScrolledOffset().y
+        local list = scroll[1]
+        assert.is_nil(list[1].onZenDayBookTap)
+        assert.is_true(list[#list]:onZenDayBookTap())
+        assert.are.equal(8, shown_dialog.book.id)
+        assert.are.equal(600, shown_dialog.book.duration)
+        shown_dialog.book_back()
+        assert.are.equal(y, shown_dialog.cropping_widget:getScrolledOffset().y)
     end)
 end)

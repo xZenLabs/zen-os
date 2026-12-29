@@ -53,8 +53,10 @@ describe("reading statistics tabs", function()
         ZenSpec.replace("ui/font", { getFace = function(_self, _name, px) return px end })
         local Text = require("ui/widget/widget"):extend{}
         function Text:setMaxWidth(w) self.max_width = w end
+        function Text:getLineHeight() return self.face end
+        function Text:getAllLineCount() return 1 end
         function Text:getSize()
-            return { w = math.min(self.max_width or math.huge, math.ceil(#self.text * self.face / 2)), h = self.face }
+            return { w = math.min(self.max_width or self.width or math.huge, math.ceil(#self.text * self.face / 2)), h = self.face }
         end
         function Text:paintTo(bb, x, y)
             local size = self:getSize()
@@ -63,6 +65,7 @@ describe("reading statistics tabs", function()
         end
         function Text:free() end
         ZenSpec.replace("ui/widget/textwidget", Text)
+        ZenSpec.replace("ui/widget/textboxwidget", Text)
         ZenSpec.unload("common/ui/zen_tab_bar")
         ZenSpec.unload("modules/filebrowser/patches/stats_tabs/view")
         opened = nil
@@ -100,6 +103,33 @@ describe("reading statistics tabs", function()
 
     for _, size in ipairs({ { 600, 710 }, { 800, 465 } }) do
         local w, h = unpack(size)
+        it("returns to the selected book in All books from Books and Data at " .. w .. "x" .. h, function()
+            local View = require("modules/filebrowser/patches/stats_tabs/view")
+            local ui, picker = require("ui/uimanager")
+            ZenSpec.replace("ui/widget/menu", { new = function(_self, opts) return opts end })
+            ui.show = function(_self, menu) picker = menu end
+            ui.close = function() picker = nil end
+            buffer = BB.new(w + 14, h + 22, BB.TYPE_BB8)
+            view = View:new{ width = w, height = h, S = snapshot() }
+            paint()
+            for _, tab in ipairs({ 2, 4 }) do
+                tap("tab", tab)
+                tap("all_books")
+                assert.are.equal(5, #picker.item_table)
+                picker:onMenuSelect(picker.item_table[4])
+                paint()
+                assert.is_nil(picker)
+                assert.is_true(labels["Book 4"])
+                assert.is_true(labels["Pages read"])
+                assert.is_true(labels["Finished"])
+                assert.is_nil(labels["Today"])
+                tap("back")
+                assert.are.equal(4, picker.item_table.current)
+                picker.close_callback()
+                assert.are.equal(tab, view.page)
+            end
+        end)
+
         it("keeps the open detail and chart selection across a day change at " .. w .. "x" .. h, function()
             local View = require("modules/filebrowser/patches/stats_tabs/view")
             buffer = BB.new(w + 14, h + 22, BB.TYPE_BB8)
@@ -187,6 +217,12 @@ describe("reading statistics tabs", function()
             assert.are.equal(3, view.page)
             tap("pick", 18)
             assert.are.equal(18, view.cal_d)
+            tap("book")
+            assert.is_true(labels["Book 4"])
+            assert.is_true(labels["15 min · 1 page"])
+            assert.is_nil(labels["Today"])
+            tap("back")
+            assert.is_nil(view.book_date)
             tap("details")
             assert.are.same({ 2026, 12, 18 }, opened)
             tap("prev")

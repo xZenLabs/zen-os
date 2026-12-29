@@ -15,11 +15,15 @@ Optional tools and plugin integrations.
 Open **Stats** from the Navbar. Tap a tab or swipe between the four views. Portrait mode stacks the sections. Landscape mode places them side by side.
 
 - **Overview** shows today's reading and the current week. Switch between minutes and pages, or tap a day for its details. The daily goal follows your Home settings, including any excluded comics. Its page count can differ from the standard pages in Stats.
-- **Books** shows current and recently finished books alongside your average reading time by weekday over the last three months. Tap a book for its progress and reading history.
-- **Calendar** shows each day's reading time. Select a date to see its books, then tap **Day details** for the full list.
+- **Books** shows current and recently finished books alongside your average reading time by weekday over the last three months.
+- **Calendar** shows each day's reading time. Select a date and tap a title, or open **Day details** to choose from the full list.
 - **Data** compares reading totals and pace across periods, charts books finished over the last twelve months and shows averages per finished book.
 
-In **Zen Settings > Extras > Stats**, choose Sunday or Monday as the first day of the week. To switch back to the dashboard, choose **Layout > Dashboard with widgets**. Use **Widgets** to enable and arrange the six slots. With **Edit mode** on, hold a widget to open its settings.
+Tap a book in Stats to see its reading time, pages read, reading days, pace and progress when available. **All books** on Books and Data lists titles with recorded reading history, including older books. **Back** returns to the list or day you opened.
+
+A book opened from **Read today** follows your reading-day cutoff. A book opened from Calendar or **Day details** keeps the selected date's time and pages alongside the book's lifetime totals.
+
+In **Zen Settings > Extras > Stats**, choose Sunday or Monday as the first day of the week. To switch back to the dashboard, choose **Layout > Dashboard with widgets**. Tap a title on the dashboard calendar for that book, or the day number for the day's list. Use **Widgets** to enable and arrange the six slots. With **Edit mode** on, hold a widget to open its settings.
 
 ## Zen Keyboard and Zen Search
 

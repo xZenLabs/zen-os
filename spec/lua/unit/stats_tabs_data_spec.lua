@@ -123,6 +123,28 @@ describe("stats tabs data", function()
         assert.are.same({}, Data.dayBooks(S, 2026, 10, 14))
     end)
 
+    it("keeps same-titled books separate, including titles outside the short shelves", function()
+        local now = os.time{ year = 2026, month = 10, day = 16, hour = 12 }
+        local books = {
+            { 1, "Twins", "R. West", 200, "aaa" },
+            { 2, "Twins", "A. North", 120, "bbb" },
+            { 3, "Unread", "Author", 90, "ccc" },
+        }
+        local S = Data.compute(make_fetch(books, {
+            { 1, now - 86400, 660, 3, 200 }, { 2, now - 3600, 900, 1, 120 },
+            { 1, now - 1800, 180, 4, 200 },
+        }), { { title = "Twins", md5 = "aaa", percent = 0.25, file = "/a.epub" } }, now)
+        local list = Data.allBooks(S)
+        assert.are.same({ 2, 2, 1 }, { #list, list[1].id, list[2].id })
+        local a, b = Data.bookInfo(S, 1), Data.bookInfo(S, 2)
+        assert.are.same({ "R. West", 840, 2, 50, "/a.epub" }, { a.author, a.dur, a.dpages, a.cur, a.file })
+        assert.are.same({ "A. North", 900, 1 }, { b.author, b.dur, b.dpages })
+        assert.is_nil(b.pct)
+        assert.is_nil(Data.bookInfo(S, 99))
+        assert.are.equal(660, Data.bookForDay(S, 1, { y = 2026, m = 10, d = 15 }).duration)
+        assert.are.equal(180, Data.bookForDay(S, 1).duration)
+    end)
+
     it("counts reading before KOReader's day start for the previous day", function()
         -- day starts at 04:00, so 02:00 on 1 December is still 30 November
         local now = os.time{ year = 2026, month = 12, day = 1, hour = 2 }
@@ -195,6 +217,9 @@ describe("stats tabs data", function()
             } } }
         local S = Data.compute(fetch, meta, day2 + 3600)
         local first, second = S.recent[1], S.reading[1]
+        local parts = Data.allBooks(S)
+        assert.are.same({ 2, first.id, second.id }, { #parts, parts[1].id, parts[2].id })
+        assert.are.equal(75, Data.bookInfo(S, second.id).cur)
         assert.are.same({ 150, 150, 1, 780, 1 }, { first.pages, first.cur, first.pct, first.dur, first.read_days })
         assert.are.same({ 150, 75, 0.5, 780, 1 }, { second.pages, second.cur, second.pct, second.dur, second.read_days })
         local row = Data.dayBooks(S, 2026, 10, 16)[1]
@@ -232,6 +257,8 @@ describe("stats tabs data", function()
         assert.are.same({ { id = "L1", title = "Old", author = "Author", file = "/old.epub",
             duration = 300, pages = 7.5 } }, Data.dayBooks(S, 2026, 10, 16))
         assert.are.equal(0, #S.recent)
+        local item = Data.bookInfo(S, Data.allBooks(S)[1].id)
+        assert.are.same({ "L1", 600, 15, true }, { item.id, item.dur, item.dpages, item.finished })
     end)
 
     it("steps back through months across the year", function()
