@@ -17,6 +17,29 @@ describe("ZenOS plural forms", function()
         I18n.install()
     end
 
+    -- Runs fn without a parsed cache, optionally with an edited catalog; returns how often it was opened.
+    local function readingCatalog(language, edit, fn)
+        local cache = require("datastorage"):getDataDir() .. "/cache/zen-i18n-" .. language .. ".lua"
+        os.remove(cache)
+        local opened, open = 0, io.open
+        rawset(io, "open", function(path, ...)
+            local file, err = open(path, ...)
+            if type(path) ~= "string" or not path:match("%.po$") then return file, err end
+            opened = opened + 1
+            if not edit then return file, err end
+            local edited = assert(io.tmpfile())
+            edited:write(edit(file:read("*a")))
+            file:close()
+            edited:seek("set")
+            return edited
+        end)
+        local ok, failure = pcall(fn)
+        rawset(io, "open", open)
+        if edit then os.remove(cache) end
+        assert(ok, failure)
+        return opened
+    end
+
     before_each(function()
         for _i, name in ipairs(modules) do saved[name] = package.loaded[name] end
         saved_settings = _G.G_reader_settings
@@ -113,9 +136,21 @@ describe("ZenOS plural forms", function()
     end)
 
     it("keeps plural forms when the catalog comes from the parsed cache", function()
-        use("uk")
-        use("uk")
+        local opened = readingCatalog("uk", nil, function()
+            use("uk")
+            use("uk")
+        end)
+        assert.are.equal(1, opened)
         assert.are.equal("3 книги", count_text("1 book", "%1 books", 3))
+    end)
+
+    it("accepts spaces around = in the Plural-Forms header", function()
+        readingCatalog("uk", function(text)
+            local spaced, changed = text:gsub("nplurals=3; plural=", "nplurals = 3; plural = ", 1)
+            assert.are.equal(1, changed)
+            return spaced
+        end, function() use("uk") end)
+        assert.are.equal("5 книг", count_text("1 book", "%1 books", 5))
     end)
 
     it("falls back to English for an unknown counter", function()

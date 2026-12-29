@@ -93,7 +93,7 @@ local function parsePO(path)
 
     local function flush()
         if id == "" and str and not ctx then
-            plural_expr = str:match("Plural%-Forms:[^\n]-plural=([^;\n]+)")
+            plural_expr = str:match("Plural%-Forms:[^\n]-plural%s*=([^;\n]+)")
         end
         if forms then
             -- ponytail: no msgctxt for plurals; key by context when a string needs it.
