@@ -172,6 +172,37 @@ class TranslationUtilsTest(unittest.TestCase):
                                  translation_utils.translate_strings("uk", [plural, "Library"]))
         self.assertEqual({"1 book": ("1 book", "%1 books")}, translation_utils.translate_strings("en", [plural]))
 
+    def test_plural_forms_keep_their_index_and_type(self):
+        book = translation_utils.PluralId("1 book", "%1 books")
+        entry = 'msgid "1 book"\nmsgid_plural "%1 books"\n'
+        self.assertEqual({"1 book": ("un livre", "%1 livres")}, translation_utils.parse_po_text(
+            entry + 'msgstr[1] "%1 "\n"livres"\nmsgstr[0] "un livre"\n'))
+        self.assertEqual({"1 book": ("", "%1 livres")},
+                         translation_utils.parse_po_text(entry + 'msgstr[1] "%1 livres"\n'))
+        with self.assertRaises(ValueError):
+            translation_utils.format_entry(book, "%1 livres")
+        with self.assertRaises(ValueError):
+            translation_utils.format_entry("Library", ("Livre", "Livres"))
+
+    def test_sync_completes_plural_forms_without_replacing_them(self):
+        book = translation_utils.PluralId("1 book", "%1 books")
+        file = translation_utils.PluralId("1 file", "%1 files")
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = Path(tmp, "fr.po")
+            catalog.write_text(
+                'msgid ""\nmsgstr ""\n"Plural-Forms: nplurals=2; plural=(n > 1);\\n"\n\n'
+                'msgid "1 book"\nmsgid_plural "%1 books"\nmsgstr[0] "%1 livre"\nmsgstr[1] ""\n\n'
+                'msgid "1 file"\nmsgstr "1 fichier"\n', encoding="utf-8")
+            with patch.object(translation_utils, "LOCALES_DIR", tmp), \
+                    patch.object(translation_utils, "google_api_key", return_value="key"), \
+                    patch.object(translation_utils, "google_translate_batch",
+                                 side_effect=lambda texts, _locale, _key: [text.upper() for text in texts]):
+                self.assertEqual({"fr": ["1 book"]}, translation_utils.get_untranslated_per_locale("fr"))
+                translation_utils.sync_catalogs(["fr.po"], {
+                    msgid: [("counter.lua", 1, "", "label")] for msgid in (book, file)})
+            self.assertEqual({"1 book": ("%1 livre", "%1 BOOKS"), "1 file": ("%1 FILES",) * 2},
+                             translation_utils.parse_po(str(catalog)))
+
     def test_every_catalog_has_all_the_plural_forms_it_declares(self):
         for catalog in sorted(Path(translation_utils.LOCALES_DIR).glob("*.po")):
             expected = translation_utils.plural_count(translation_utils.po_header(str(catalog)))

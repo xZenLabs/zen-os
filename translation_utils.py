@@ -26,6 +26,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from itertools import zip_longest
 
 # Directories relative to this script
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -262,21 +263,29 @@ def plural_count(header: str) -> int:
     return int(match.group(1)) if match else 2
 
 
+def is_translated(msgid: str, msgstr: str | tuple[str, ...], nplurals: int) -> bool:
+    """A plural entry needs every form its catalog declares, a singular one just its text."""
+    if isinstance(msgid, PluralId):
+        return isinstance(msgstr, tuple) and len(msgstr) >= nplurals and all(msgstr)
+    return isinstance(msgstr, str) and bool(msgstr)
+
+
 def parse_po_text(content: str) -> dict[str, str | tuple[str, ...]]:
     """Return {msgid: msgstr} from single- or multiline PO entries; plural entries map to their forms."""
     entries: dict[str, str | tuple[str, ...]] = {}
     msgid = msgstr = plural = None
-    forms: list[str] = []
+    forms: dict[int, str] = {}
     field = None
 
     def flush() -> None:
         nonlocal msgid, msgstr, plural, forms, field
         if msgid and plural is not None:
-            entries[PluralId(msgid, plural)] = tuple(forms) if any(forms) else ()
+            entries[PluralId(msgid, plural)] = (
+                tuple(forms.get(index, "") for index in range(max(forms) + 1)) if any(forms.values()) else ())
         elif msgid and msgstr is not None:
             entries[msgid] = msgstr
         msgid = msgstr = plural = None
-        forms = []
+        forms = {}
         field = None
 
     for raw_line in content.splitlines():
@@ -292,7 +301,9 @@ def parse_po_text(content: str) -> dict[str, str | tuple[str, ...]]:
             plural = ast.literal_eval(line[13:].strip())
             field = "msgid_plural"
         elif line.startswith("msgstr["):
-            forms.append(ast.literal_eval(line.split("]", 1)[1].strip()))
+            index, value = line[7:].split("]", 1)
+            form = int(index)
+            forms[form] = ast.literal_eval(value.strip())
             field = "msgstr[]"
         elif line.startswith("msgstr "):
             msgstr = ast.literal_eval(line[7:].strip())
@@ -304,7 +315,7 @@ def parse_po_text(content: str) -> dict[str, str | tuple[str, ...]]:
             elif field == "msgid_plural":
                 plural += value
             elif field == "msgstr[]":
-                forms[-1] += value
+                forms[form] += value
             else:
                 msgstr += value
     flush()
@@ -355,6 +366,8 @@ def msgid_to_po_line(s: str) -> str:
 
 
 def format_entry(msgid: str, msgstr: str | tuple[str, ...] = "", sources: list[tuple[str, int, str, str]] | None = None, context: str | None = None, nplurals: int = 2) -> str:
+    if msgstr and isinstance(msgid, PluralId) != isinstance(msgstr, tuple):
+        raise ValueError(f"{str(msgid)!r}: a plural entry needs a tuple of forms, any other entry a string")
     lines = ["#. Type: message"]
     if sources:
         kinds = {kind for _path, _line, _context, kind in sources}
@@ -378,7 +391,7 @@ def format_entry(msgid: str, msgstr: str | tuple[str, ...] = "", sources: list[t
         lines.append(f'msgid_plural "{msgid_to_po_line(msgid.plural)}"')
         lines.extend(
             f'msgstr[{index}] "{msgid_to_po_line(form)}"'
-            for index, form in enumerate(msgstr or ("",) * nplurals)
+            for index, form in enumerate(tuple(msgstr) + ("",) * (nplurals - len(msgstr)))
         )
     else:
         lines.append(f'msgstr "{msgid_to_po_line(msgstr)}"')
@@ -462,8 +475,10 @@ def get_untranslated_per_locale(locale: str | None = None) -> dict[str, list[str
     result: dict[str, list[str]] = {}
     for po_file in po_files:
         loc = po_file[:-3]
-        existing = parse_po(os.path.join(LOCALES_DIR, po_file))
-        result[loc] = sorted(msgid for msgid, msgstr in existing.items() if not msgstr)
+        po_path = os.path.join(LOCALES_DIR, po_file)
+        nplurals = plural_count(po_header(po_path))
+        result[loc] = sorted(msgid for msgid, msgstr in parse_po(po_path).items()
+                             if not is_translated(msgid, msgstr, nplurals))
     return result
 
 
@@ -640,8 +655,14 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
         existing = parse_po(po_path)
         missing = sorted(msgids - set(existing))
         dead = sorted(set(existing) - msgids)
-        synced = {msgid: existing.get(msgid, "") for msgid in msgids}
-        untranslated = sorted(msgid for msgid, msgstr in synced.items() if not msgstr)
+        nplurals = plural_count(po_header(po_path))
+        synced = {}
+        for msgid in msgids:
+            msgstr = existing.get(msgid, "")
+            # A string that became a counter, or stopped being one, needs a new translation:
+            # the old text cannot tell which numbers it is right for.
+            synced[msgid] = msgstr if isinstance(msgid, PluralId) == isinstance(msgstr, tuple) else ""
+        untranslated = sorted(msgid for msgid, msgstr in synced.items() if not is_translated(msgid, msgstr, nplurals))
 
         print(
             f"[{locale}]  missing={len(missing)}  dead={len(dead)}  "
@@ -651,8 +672,12 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
             if translation_error is None:
                 print(f"  -> translating {len(untranslated)} entries")
                 try:
-                    synced.update(translate_strings(locale, untranslated))
-                    damaged.extend((locale, msgid) for msgid in untranslated if not synced[msgid])
+                    for msgid, msgstr in translate_strings(locale, untranslated).items():
+                        if synced[msgid]:  # keep the plural forms a translator already wrote
+                            msgstr = tuple(old or new for old, new in zip_longest(synced[msgid], msgstr, fillvalue=""))
+                        synced[msgid] = msgstr
+                    damaged.extend((locale, msgid) for msgid in untranslated
+                                   if not is_translated(msgid, synced[msgid], nplurals))
                 except RuntimeError as exc:
                     translation_error = exc
                     print(f"  -> translation stopped; leaving empty entries", file=sys.stderr)
@@ -661,7 +686,7 @@ def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, in
         rewrite_po(po_path, synced, lua_strings, [], remove_dead=False, alphabetize=True)
         print(
             f"  -> {po_file}: removed={len(dead)} added={len(missing)} "
-            f"untranslated={sum(not value for value in synced.values())} alphabetized=yes"
+            f"untranslated={sum(not is_translated(msgid, msgstr, nplurals) for msgid, msgstr in synced.items())} alphabetized=yes"
         )
     problems = []
     if translation_error:

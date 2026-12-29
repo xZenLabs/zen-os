@@ -158,6 +158,13 @@ The project config is in `.luacheckrc` and is aligned with KOReader's baseline (
    msgid "Your new string"
    msgstr ""
    ```
+   A counter needs a plural entry instead, with one `msgstr[n]` for each form in the catalog's `Plural-Forms` header:
+   ```
+   msgid "1 book"
+   msgid_plural "%1 books"
+   msgstr[0] "1 book"
+   msgstr[1] "%1 books"
+   ```
 6. Commit with a clear message that describes what changed and why:
    ```sh
    git commit -m "Fix progress bar not updating after resume"

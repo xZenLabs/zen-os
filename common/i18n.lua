@@ -18,20 +18,35 @@ local _plural_index
 -- ---------------------------------------------------------------------------
 -- Plural-Forms: turns the header's C expression into a Lua function.
 -- ---------------------------------------------------------------------------
+-- C treats 0 as false, Lua does not.
+local function isTrue(value) return value ~= 0 and value ~= false end
+
 local function pluralExprToLua(expr)
     expr = expr:match("^%s*(.-)%s*$")
     if expr:match("^%b()$") then return pluralExprToLua(expr:sub(2, -2)) end
-    -- Mask parentheses so only a top-level ternary is split here.
+    -- Mask parentheses so only top-level operators are split here.
     local flat = expr:gsub("%b()", function(group) return ("_"):rep(#group) end)
     local question = flat:find("?", 1, true)
-    local colon = question and flat:find(":", question, true)
-    if colon then
+    if question then
+        local depth, colon = 1, question
+        while depth > 0 do
+            colon = flat:find("[?:]", colon + 1)
+            if not colon then return expr end -- unbalanced: fails to compile
+            depth = depth + (flat:sub(colon, colon) == "?" and 1 or -1)
+        end
         -- Every result is a number, and numbers are truthy in Lua.
-        return "((" .. pluralExprToLua(expr:sub(1, question - 1)) .. ") and "
+        return "(isTrue(" .. pluralExprToLua(expr:sub(1, question - 1)) .. ") and "
             .. pluralExprToLua(expr:sub(question + 1, colon - 1)) .. " or "
             .. pluralExprToLua(expr:sub(colon + 1)) .. ")"
     end
-    return (expr:gsub("&&", " and "):gsub("||", " or "):gsub("!=", "~="))
+    for _i, operator in ipairs({ { "||", " or " }, { "&&", " and " } }) do
+        local at = flat:find(operator[1], 1, true)
+        if at then
+            return "(isTrue(" .. pluralExprToLua(expr:sub(1, at - 1)) .. ")" .. operator[2]
+                .. "isTrue(" .. pluralExprToLua(expr:sub(at + 2)) .. "))"
+        end
+    end
+    return (expr:gsub("!=", "~="))
 end
 
 local function defaultPluralIndex(n) return n == 1 and 0 or 1 end
@@ -39,10 +54,10 @@ local function defaultPluralIndex(n) return n == 1 and 0 or 1 end
 local function compilePluralIndex(expr)
     -- Operators and n only: a catalog must not be able to run code.
     if not expr or expr:find("[^n%d%s%%()<>=!&|?:]") then return defaultPluralIndex end
-    local chunk = loadstring("local n = ...; return " .. pluralExprToLua(expr))
+    local chunk = loadstring("local n, isTrue = ...; return " .. pluralExprToLua(expr))
     if not chunk then return defaultPluralIndex end
     return function(n)
-        local ok, index = pcall(chunk, n)
+        local ok, index = pcall(chunk, n, isTrue)
         if not ok then return defaultPluralIndex(n) end
         if type(index) == "boolean" then return index and 1 or 0 end
         return index
