@@ -1156,6 +1156,8 @@ function CoverUtils.makeCover(path, chooser, options)
             end
         end
 
+        -- Stats draws its own bookplate when there is no artwork.
+        if options.real_only then return nil end
         local cover_bb = CoverUtils.genCover(path, final_w, final_h)
         return cover_bb, final_w, final_h, "single", "placeholder"
     end

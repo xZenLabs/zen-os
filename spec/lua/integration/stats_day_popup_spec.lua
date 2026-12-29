@@ -62,7 +62,7 @@ describe("stats day popup page buttons", function()
             "ui/geometry", "ui/gesturerange", "ui/widget/container/inputcontainer",
             "ui/widget/container/centercontainer", "ui/widget/container/framecontainer",
             "ui/widget/container/leftcontainer", "ui/widget/horizontalgroup",
-            "ui/widget/horizontalspan", "ui/widget/iconwidget", "ui/widget/linewidget",
+            "ui/widget/horizontalspan", "ui/widget/iconwidget", "ui/widget/infomessage", "ui/widget/linewidget",
             "ui/widget/textboxwidget", "ui/widget/textwidget", "ui/widget/titlebar",
             "ui/widget/verticalspan",
         }) do
@@ -146,6 +146,24 @@ describe("stats day popup page buttons", function()
         assert.is_false(scroll:onScrollPageDown())
         assert.is_false(scroll:onScrollPageUp())
         assert.are.equal(0, scroll:getScrolledOffset().y)
+    end)
+
+    it("reports a read failure when a tapped book's history cannot load", function()
+        ZenSpec.replace("modules/filebrowser/patches/stats_tabs/source", {
+            load = function() return nil, "database unavailable" end,
+        })
+        local list = open_popup()[1]
+        list[#list]:onZenDayBookTap()
+        assert.are.equal("Could not read the reading statistics.", shown_dialog.text)
+    end)
+
+    it("reports missing statistics when the loaded history has no matching book", function()
+        ZenSpec.replace("modules/filebrowser/patches/stats_tabs/source", {
+            load = function() return { by_id = {} } end,
+        })
+        local list = open_popup()[1]
+        list[#list]:onZenDayBookTap()
+        assert.are.equal("No reading statistics yet.", shown_dialog.text)
     end)
 
     it("opens the tapped card by ID and restores the scrolled list on Back", function()

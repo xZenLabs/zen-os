@@ -213,7 +213,7 @@ function StatsTabsView:cover(bb, item, x, y, w, h)
         local ok, Cover = pcall(require, "common/cover_utils")
         if ok and Cover and Cover.makeCover and item.file then
             local ok2, cbb = pcall(Cover.makeCover, item.file, nil, {
-                is_folder = false, width = self:p(w), height = self:p(h), need_copy = true,
+                is_folder = false, width = self:p(w), height = self:p(h), real_only = true,
             })
             if ok2 and cbb and cbb.getWidth then entry = cbb end
         end
@@ -223,9 +223,16 @@ function StatsTabsView:cover(bb, item, x, y, w, h)
         bb:blitFrom(entry, self:p(x), self:p(y), 0, 0, math.min(entry:getWidth(), self:p(w)),
             math.min(entry:getHeight(), self:p(h)))
     else
-        self:rect(bb, x, y, w, h, G(232))
-        self:text(bb, upper((item.title or ""):match("[%z\1-\127\194-\244][\128-\191]*") or "?"), 44, x, y, w,
-            { align = "center", h = h, bold = true })
+        -- A small bookplate scales from the shelf thumbnails to the full detail.
+        self:rect(bb, x, y, w, h, G(240))
+        self:rect(bb, x, y, w * 0.08, h, MID)
+        self:outline(bb, x + w * 0.14, y + w * 0.08, w * 0.78, h - w * 0.16, MID)
+        local initial = (item.title or ""):match("[%z\1-\127\194-\244][\128-\191]*") or "?"
+        self:text(bb, upper(initial), math.floor(w * 0.49), x + w * 0.16, y, w * 0.74,
+            { align = "center", h = h, serif = true })
+        for _i, f in ipairs({ 0.26, 0.74 }) do
+            self:rect(bb, x + w * 0.36, y + h * f, w * 0.34, 2, MID)
+        end
     end
     self:outline(bb, x, y, w, h, Blitbuffer.COLOR_BLACK, 2)
 end
@@ -278,7 +285,8 @@ function StatsTabsView:chart(bb, p, values, labels, days)
                 self:rrect(bb, x + slot / 4, base - bh, slot / 2, bh, color, 7)
                 self:rect(bb, x + slot / 4, base - bh / 2, slot / 2, bh / 2, color)
             end
-            self:text(bb, int(v), 34, x, base - bh - 55, slot, { align = "center", h = 48, bold = today })
+            local value = v > 0 and v < 0.5 and "<1" or int(v)
+            self:text(bb, value, 34, x, base - bh - 55, slot, { align = "center", h = 48, bold = today })
             if day then self:hit("details", x, p.y, slot, p.h, day) end
         end
         self:text(bb, labels[i], #values > 7 and 28 or 33, x, base + 6, slot,
@@ -328,6 +336,7 @@ end
 -- day is highlighted in the Calendar tab.
 function StatsTabsView:openBook(book, date, on_back)
     self.book, self.book_date, self.book_back = book, date, on_back
+    self.activity = nil
     self:refresh()
     return true
 end
@@ -335,6 +344,7 @@ end
 function StatsTabsView:onZenStatsBookBack()
     if not self.book then return false end
     local on_back = self.book_back
+    self.activity = nil
     self.book, self.book_date, self.book_back = nil, nil, nil
     if not self.detail_only then self:refresh() end
     if on_back then on_back() end
@@ -369,60 +379,119 @@ function StatsTabsView:allBooks(selected)
     return true
 end
 
-function StatsTabsView:bookDetails(bb, b)
-    local log = b.duration and b
-    if log then b = Data.bookInfo(self.S, log.id) or log end
-    local a, p = self:panels(bb, 0.40)
-    self:text(bb, "‹ " .. _("Back"), 40, a.x, a.y, a.w, { bold = true, h = 86 })
-    self:hit("back", a.x, a.y, a.w, 86)
-    local ch = math.min(396, a.h - 120)
-    local y = a.y + (a.h - ch + 86) / 2
-    local cw = math.floor(ch * 2 / 3)
-    self:cover(bb, b, a.x, y, cw, ch)
-    local x, w = a.x + cw + 32, a.w - cw - 32
-    local title = require("ui/widget/textboxwidget"):new{
-        text = b.title, face = self:face(42, true), width = self:p(w),
-        height = self:p(176), height_adjust = true, height_overflow_show_ellipsis = true,
-        line_height = 0.22,
-    }
-    local th = math.min(title:getAllLineCount() * title:getLineHeight(), title:getSize().h) / self.k
-    local ty = y + math.max(0, (ch - th - (b.pct and 174 or 70)) / 2)
-    title:paintTo(bb, self:p(x), self:p(ty))
-    title:free()
-    local by = ty + th + 10
-    self:text(bb, bookLabel(b), 35, x, by, w, { fg = MID, h = 55 })
-    if b.pct and b.total > 0 then
-        self:progress(bb, x, by + 77, w, b.pct)
-        self:text(bb, T(_("%1 / %2 pages"), b.cur, b.total) .. " · " .. int(100 * b.pct) .. "%",
-            34, x, by + 110, w, { h = 60 })
-    end
-    self:heading(bb, p, _("Book details"))
-    local raw = self.S.by_id[b.id] or {}
-    local duration = b.dur or raw.dur
-    local pages = b.dpages or raw.dpages
-    local days = b.read_days or raw.read_days or 0
-    local col = p.w / 3
-    for i, stat in ipairs({
-        { _("Reading time"), duration and hm(duration) or "–" },
-        { _("Pages read"), pages and int(pages) or "–" },
-        { _("Reading days"), (raw.legacy or not duration) and "–" or int(days) },
-    }) do
-        local left = p.x + (i - 1) * col
-        if i > 1 then self:vdiv(bb, left, p.y + 108, 112) end
-        self:text(bb, stat[2], 47, left + 4, p.y + 94, col - 8, { bold = true, h = 78, align = "center" })
-        self:text(bb, stat[1], 31, left + 4, p.y + 174, col - 8, { fg = MID, h = 54, align = "center" })
-    end
-    local rows = {}
+local function bookDuration(sec)
+    if sec > 0 and sec < 59.5 then return T(_("%1 sec"), int(sec)) end
+    return hm(sec)
+end
+
+-- The header and lifetime totals stay in place when switching to Activity.
+function StatsTabsView:bookHeader(bb, a, b, log, raw)
+    self:text(bb, "‹ " .. _("Back"), 40, a.x, a.y, a.w / 4, { bold = true, h = 86 })
+    self:hit("back", a.x, a.y, a.w / 4, 86)
     if log then
         local date = self.book_date
-        local label = date and datetime.secondsToDate(os.time{
+        local label = date and dayMonth(os.time{
             year = date.y, month = date.m, day = date.d, hour = 12,
-        }, true) or _("Today")
-        rows[#rows + 1] = { label, hm(log.duration) .. " · " .. pageCount(log.pages) }
+        }) .. " " .. date.y or _("Today")
+        local fig = bookDuration(log.duration) .. " · " .. pageCount(log.pages)
+        local n = self:text(bb, fig, 34, a.x + a.w / 2, a.y, a.w / 2, { bold = true, h = 86, align = "right" })
+        self:text(bb, label, 33, a.x + a.w / 4, a.y, a.w * 0.75 - n - 26, { h = 86, fg = MID, align = "right" })
+    else
+        local status = b.finished and _("Finished") or raw.meta and raw.meta.status == "reading" and _("Reading")
+        if status then self:text(bb, status, 34, a.x + a.w / 2, a.y, a.w / 2, { h = 86, align = "right" }) end
     end
-    rows[#rows + 1] = { _("min / page"), pages and pages > 0 and dec(duration / 60 / pages) or "–" }
+
+    local foot = a.y + a.h - (self.wide and 206 or 168)
+    local room = foot - a.y - 86
+    local ch = math.min(self.wide and 446 or 408, room - 28)
+    local cw = math.floor(ch * 2 / 3)
+    local y = a.y + 86 + (room - ch) / 2
+    self:cover(bb, b, a.x, y, cw, ch)
+    local x, w = a.x + cw + 36, a.w - cw - 36
+    local progress = b.pct and b.total > 0
+    local title = require("ui/widget/textboxwidget"):new{
+        text = b.title, face = self:face(48, true), width = self:p(w),
+        height = self:p(math.min(210, ch - (progress and 170 or 68))),
+        height_adjust = true, height_overflow_show_ellipsis = true, line_height = 0.2,
+    }
+    local th = math.min(title:getAllLineCount() * title:getLineHeight(), title:getSize().h) / self.k
+    local ty = y + math.max(0, (ch - th - (progress and 170 or 68)) / 2)
+    title:paintTo(bb, self:p(x), self:p(ty))
+    title:free()
+    local by = ty + th + 8
+    self:text(bb, bookLabel(b), 36, x, by, w, { fg = MID, h = 56 })
+    if progress then
+        self:progress(bb, x, by + 82, w, b.pct)
+        self:text(bb, T(_("%1 / %2 pages"), b.cur, b.total) .. " · " .. int(100 * b.pct) .. "%",
+            35, x, by + 110, w, { bold = true, h = 60 })
+    end
+    self:rect(bb, a.x, foot, a.w, 2, SOFT)
+    return foot + (a.y + a.h - foot - 142) / 2
+end
+
+function StatsTabsView:bookFigures(bb, p, y, stats)
+    local col = p.w / #stats
+    for i, stat in ipairs(stats) do
+        local x = p.x + (i - 1) * col
+        if i > 1 then self:vdiv(bb, x, y + 20, 106) end
+        self:text(bb, stat[2], self.wide and 47 or 52, x + 4, y, col - 8,
+            { bold = true, h = 84, align = "center" })
+        self:text(bb, stat[1], 32, x + 4, y + 82, col - 8, { fg = MID, h = 56, align = "center" })
+    end
+end
+
+-- Show a precise pace even when a page takes less than a minute.
+local function timePerPage(seconds)
+    local s = math.floor(seconds + 0.5)
+    if s < 60 or s % 60 == 0 then return bookDuration(s) end
+    return T(_("%1 min %2 sec"), math.floor(s / 60), s % 60)
+end
+
+function StatsTabsView:bookActivity(bb, p, duration, raw)
+    local activity = self.activity
+    local last = os.date("*t", activity.last_ts)
+    local values, labels = {}, {}
+    for i, seconds in ipairs(activity.week) do
+        values[i] = seconds / 60
+        labels[i] = wday((last.wday - 1 + i - 7) % 7 + 1)
+    end
+    local first = os.time{ year = last.year, month = last.month, day = last.day - 6, hour = 12 }
+    local range = dayMonth(first) .. " – " .. dayMonth(activity.last_ts) .. " " .. last.year
+    self:bookFigures(bb, p, p.y + 110, {
+        { _("Sessions"), int(raw.session_count) },
+        { _("Average session"), bookDuration(duration / raw.session_count) },
+        { _("Longest session"), bookDuration(raw.longest_session_sec) },
+    })
+    local row_h = math.min(128, math.floor(p.h * 0.115))
+    local top = p.y + 264
+    local chart_y = top + row_h * 2
+    self:rect(bb, p.x, chart_y, p.w, 2, SOFT)
+    self:text(bb, _("Minutes"), 36, p.x, chart_y + 10, p.w * 0.4, { h = 58, bold = true })
+    self:text(bb, range, 33, p.x + p.w * 0.4, chart_y + 10, p.w * 0.6, { h = 58, align = "right", fg = MID })
+    self:chart(bb, { x = p.x, y = chart_y + 76, w = p.w, h = p.y + p.h - chart_y - 76 }, values, labels)
+    local streak = activity.best_streak
+    local best = datetime.secondsToDate(activity.best_ts, true)
+    return {
+        { _("Best day"), best .. " · " .. bookDuration(activity.best_sec) },
+        { _("Longest streak"), streak == 1 and _("1 day") or T(_("%1 days"), streak) },
+    }, top, row_h
+end
+
+function StatsTabsView:bookSummary(p, b, raw, duration, pages, days)
+    local rows = {}
+    local pace = duration and pages and pages > 0 and duration / pages
+    -- The shelf can infer progress from pages logged, which can include rereads.
+    -- Only estimate a finish time from a saved position.
+    if pace and raw.meta and raw.meta.percent and not b.finished and b.cur and b.cur > 0 and b.total > b.cur then
+        -- If the book has no standard page count, convert the remaining
+        -- screen pages to the same units that were used to calculate pace.
+        local left = b.total - b.cur
+        local estimate = left * pace * (raw.std and 1 or self.S.fallback_page_ratio)
+        rows[#rows + 1] = { _("Estimated time left"), bookDuration(estimate) .. " · " .. pageCount(left) }
+    end
+    rows[#rows + 1] = { _("Time per page"), pace and timePerPage(pace) or "–" }
     if days > 0 then
-        rows[#rows + 1] = { _("Per reading day"), hm(duration / days) }
+        rows[#rows + 1] = { _("Per reading day"), hm(raw.read_day_sec / days) .. " · " .. pageCount(raw.read_day_pages / days) }
     end
     local shift = raw.legacy and 0 or self.S.shift
     if b.first then
@@ -431,12 +500,46 @@ function StatsTabsView:bookDetails(bb, b)
     if b.last then
         rows[#rows + 1] = { b.finished and _("Finished") or _("Last read"), datetime.secondsToDate(b.last - shift, true) }
     end
-    local h = math.min(136, (p.h - 258) / #rows)
+    return rows, p.y + 118, math.min(184, (p.h - 118) / #rows)
+end
+
+function StatsTabsView:bookDetails(bb, b)
+    local log = b.duration and b
+    if log then b = Data.bookInfo(self.S, log.id) or log end
+    local raw = self.S.by_id[b.id] or {}
+    local duration = b.dur or raw.dur
+    local pages = b.dpages or raw.dpages
+    local days = b.read_days or raw.read_days or 0
+    local a, p = self:panels(bb, 0.47)
+    local y = self:bookHeader(bb, a, b, log, raw)
+    self:bookFigures(bb, a, y, {
+        { _("Reading time"), duration and bookDuration(duration) or "–" },
+        { _("Pages read"), pages and int(pages) or "–" },
+        { _("Reading days"), (raw.legacy or not duration) and "–" or int(days) },
+    })
+
+    local active = self.activity ~= nil
+    self:text(bb, active and _("Activity") or _("Book details"), 48, p.x, p.y, p.w * 0.6, { serif = true, h = 92 })
+    if raw.session_count and raw.session_count > 0 then
+        local w = math.floor(p.w * 0.38)
+        local x = p.x + p.w - w
+        self:rbox(bb, x, p.y + 6, w, 80, 3, 12)
+        self:text(bb, active and "‹ " .. _("Book details") or _("Activity") .. " ›",
+            36, x, p.y, w, { align = "center", h = 92, bold = true })
+        self:hit(active and "book_summary" or "book_activity", x, p.y, w, 94)
+    end
+    local rows, top, h
+    if active then
+        rows, top, h = self:bookActivity(bb, p, duration, raw)
+    else
+        rows, top, h = self:bookSummary(p, b, raw, duration, pages, days)
+    end
     for i, row in ipairs(rows) do
-        local ry = p.y + 254 + (i - 1) * h
+        local ry = top + (i - 1) * h
         self:rect(bb, p.x, ry, p.w, 2, SOFT)
-        self:text(bb, row[1], 36, p.x, ry, p.w * 0.45, { h = h })
-        self:text(bb, row[2], 36, p.x + p.w * 0.45, ry, p.w * 0.55, { h = h, bold = true, align = "right" })
+        local split = p.w * (active and 0.37 or 0.43)
+        self:text(bb, row[1], 36, p.x, ry, split, { h = h })
+        self:text(bb, row[2], 36, p.x + split, ry, p.w - split, { h = h, bold = true, align = "right" })
     end
 end
 
@@ -750,6 +853,7 @@ function StatsTabsView:setData(S, error_text)
     local previous, book = self.S, self.book
     self.S, self.error_text, self.loading = S, error_text, false
     self.book = nil
+    self.activity = self.activity and S and book and Data.bookActivity(S, book.id)
     if S and book and S.by_id[book.id] then
         if book.duration then
             self.book = Data.bookForDay(S, book.id, self.book_date)
@@ -796,6 +900,7 @@ end
 function StatsTabsView:setPage(n)
     n = math.max(1, math.min(PAGE_COUNT, n))
     if n == self.page and not self.book then return true end
+    self.activity = nil
     self.book, self.book_date, self.book_back = nil, nil, nil
     self.page = n
     last_page = n
@@ -828,6 +933,8 @@ function StatsTabsView:onZenStatsTabsTap(_arg, ges)
                 return true
             elseif h.id == "metric" then self.show_pages, last_metric = h.data, h.data
             elseif h.id == "all_books" then return self:allBooks()
+            elseif h.id == "book_activity" and self.book then self.activity = Data.bookActivity(self.S, self.book.id)
+            elseif h.id == "book_summary" then self.activity = nil
             elseif h.id == "book" then
                 local date = self.page == 3 and { y = self.cal_y, m = self.cal_m, d = self.cal_d } or nil
                 return self:openBook(h.data, date)

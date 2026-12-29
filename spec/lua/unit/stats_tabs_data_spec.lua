@@ -105,6 +105,60 @@ describe("stats tabs data", function()
         assert.are.equal(0, S.fin_with_stats)
     end)
 
+    it("times each book independently and only splits pauses longer than an hour", function()
+        local t = os.time{ year = 2026, month = 3, day = 7, hour = 23 }
+        local S = Data.compute(make_fetch({ { 1, "A" }, { 2, "B" }, { 3, "Unread" } }, {
+            { 1, t, 120, 1, 100 },
+            { 2, t + 600, 90, 1, 100 },
+            { 1, t + 3720, 60, 2, 100 }, -- exactly one hour after A's first page
+            { 2, t + 4200, 180, 2, 100 },
+            { 1, t + 4800, 0, 3, 100 },
+            { 1, t + 7381, 420, 4, 100 }, -- one second beyond the gap for A only
+        }), {}, t + 9000)
+        local a, b = S.by_id[1], S.by_id[2]
+        assert.are.same({ 2, 420, 600 }, { a.session_count, a.longest_session_sec, a.dur })
+        assert.are.same({ 1, 270 }, { b.session_count, b.longest_session_sec })
+        assert.are.same({ 1, 870 }, { S.session_count, S.avg_session_sec })
+        assert.are.same({ 0, 0, 0 }, { b.read_days, b.read_day_sec, b.read_day_pages })
+        assert.are.equal(0, Data.bookActivity(S, 2).best_streak)
+        assert.is_nil(Data.bookActivity(S, 3))
+        assert.is_nil(Data.bookActivity(S, 99))
+    end)
+
+    it("uses only qualifying days for averages and exposes the standard page conversion", function()
+        local t = os.time{ year = 2026, month = 10, day = 13, hour = 12 }
+        local S = Data.compute(make_fetch({ { 1, "Known", "A", 200, "a" }, { 2, "Estimated", "B", 200 } }, {
+            { 1, t, 600, 1, 200 }, -- 300 standard pages per 200 screen pages
+            { 2, t + 600, 180, 1, 200 }, { 2, t + 780, 120, 1, 200 },
+            { 2, t + 86400, 299, 2, 200 },
+        }), { { md5 = "a", std_pages = 300 } }, t + 90000)
+        local b = S.by_id[2]
+        assert.are.equal(1.5, S.fallback_page_ratio)
+        assert.are.same({ 599, 3 }, { b.dur, b.dpages })
+        assert.are.same({ 1, 300, 1.5 }, { b.read_days, b.read_day_sec, b.read_day_pages })
+    end)
+
+    it("ends the activity week on the last shifted reading date and skips sparse gaps in streaks", function()
+        local function at(day, hour)
+            return os.time{ year = 2024, month = 3, day = day, hour = hour or 12 }
+        end
+        local S = Data.compute(make_fetch({ { 1, "A" }, { 2, "B" } }, {
+            { 1, at(-200), 660, 1, 100 },
+            { 1, at(-1), 300, 2, 100 }, -- February 28
+            { 1, at(0), 660, 3, 100 }, -- February 29
+            { 1, at(1), 300, 4, 100 },
+            { 1, at(2), 299, 5, 100 },
+            { 1, at(3), 300, 6, 100 },
+            { 2, at(4), 900, 1, 100 },
+            { 1, at(6, 2), 90, 7, 100 }, -- still March 5
+        }), {}, at(29), nil, 4 * 3600 + 30 * 60)
+        assert.are.same({
+            week = { 300, 660, 300, 299, 300, 0, 90 }, best_sec = 660,
+            best_ts = at(0), last_ts = at(5), best_streak = 3,
+        }, Data.bookActivity(S, 1))
+        assert.are.same({ 0, 0, 0, 0, 0, 0, 900 }, Data.bookActivity(S, 2).week)
+    end)
+
     it("lists a day's books, longest first, with time and pages", function()
         local now = os.time{ year = 2026, month = 10, day = 20, hour = 20 }
         local day = os.time{ year = 2026, month = 10, day = 13, hour = 12 }
@@ -217,6 +271,22 @@ describe("stats tabs data", function()
             } } }
         local S = Data.compute(fetch, meta, day2 + 3600)
         local first, second = S.recent[1], S.reading[1]
+        local whole, part = S.by_id[1], S.by_id[first.id]
+        assert.are.same({ 2, 1200 }, { whole.session_count, whole.longest_session_sec })
+        assert.are.same({ 2, 600 }, { part.session_count, part.longest_session_sec })
+        assert.are.same({ 2, 1560, 6 }, { whole.read_days, whole.read_day_sec, whole.read_day_pages })
+        assert.are.same({ 1, 600, 1.5 }, { part.read_days, part.read_day_sec, part.read_day_pages })
+        local day = Data.bookForDay(S, whole.id)
+        assert.are.same({ 360, 3 }, { day.duration, day.pages })
+        assert.are.same({ 1560, 6 }, { S.total_sec, S.total_pages })
+        assert.are.same({
+            week = { 0, 0, 0, 0, 0, 1200, 360 }, best_sec = 1200,
+            best_ts = day1, last_ts = day2, best_streak = 2,
+        }, Data.bookActivity(S, 1))
+        assert.are.same({
+            week = { 0, 0, 0, 0, 0, 600, 180 }, best_sec = 600,
+            best_ts = day1, last_ts = day2, best_streak = 1,
+        }, Data.bookActivity(S, first.id))
         local parts = Data.allBooks(S)
         assert.are.same({ 2, first.id, second.id }, { #parts, parts[1].id, parts[2].id })
         assert.are.equal(75, Data.bookInfo(S, second.id).cur)
@@ -230,6 +300,32 @@ describe("stats tabs data", function()
         assert.are.equal(6, complete.dpages)
         assert.are.same({ 1, "Duology", 300, 300, 1 }, { complete.id, complete.title, complete.pages, complete.cur, complete.pct })
         assert.are.same({ day1, day2 + 180, 1560, 2 }, { complete.first, complete.last, complete.dur, complete.read_days })
+    end)
+
+    it("keeps a completed omnibus available by its original ID after it leaves the recent list", function()
+        local t = os.time{ year = 2026, month = 10, day = 1, hour = 12 }
+        local S = Data.compute(make_fetch({
+            { 1, "Old title", "Author", 200, "aaa" }, { 2, "New", "B", 100, "bbb" },
+            { 3, "Newer", "C", 100, "ccc" },
+        }, {
+            { 1, t, 600, 1, 200 }, { 1, t + 600, 600, 120, 200 },
+            { 1, t + 1200, 60, 120, 200 }, -- repeated page
+            { 2, t + 86400, 600, 1, 100 }, { 3, t + 172800, 600, 1, 100 },
+        }), {
+            { title = "Pair", file = "/pair.epub", md5 = "aaa", std_pages = 300, status = "complete", omni = {
+                { title = "First", share = 0.5, ranges = { { 0, 0.5 } } },
+                { title = "Second", share = 0.5, ranges = { { 0.5, 1 } } },
+            } },
+            { md5 = "bbb", status = "complete" }, { md5 = "ccc", status = "complete" },
+        }, t + 20 * 86400)
+        assert.are.same({ 2, 3, 2 }, { #S.recent, S.recent[1].id, S.recent[2].id })
+        local volume = Data.bookInfo(S, 1)
+        assert.are.same({ "Pair", "/pair.epub", "Author", true, 2, 1, 300, 300 },
+            { volume.title, volume.file, volume.author, volume.finished, volume.omni_all, volume.pct, volume.cur, volume.total })
+        assert.are.same({ 1260, 3, 1, t, t + 1200 },
+            { volume.dur, volume.dpages, volume.read_days, volume.first, volume.last })
+        assert.are.equal(4, #Data.allBooks(S))
+        assert.are.equal(2, #Data.dayBooks(S, 2026, 10, 1))
     end)
 
     it("uses the original length when rounded omnibus parts do not add up", function()
@@ -259,6 +355,7 @@ describe("stats tabs data", function()
         assert.are.equal(0, #S.recent)
         local item = Data.bookInfo(S, Data.allBooks(S)[1].id)
         assert.are.same({ "L1", 600, 15, true }, { item.id, item.dur, item.dpages, item.finished })
+        assert.is_nil(Data.bookActivity(S, item.id))
     end)
 
     it("steps back through months across the year", function()

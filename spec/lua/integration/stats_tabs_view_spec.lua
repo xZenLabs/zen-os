@@ -103,6 +103,51 @@ describe("reading statistics tabs", function()
 
     for _, size in ipairs({ { 600, 710 }, { 800, 465 } }) do
         local w, h = unpack(size)
+        it("switches between a book's pace and activity at " .. w .. "x" .. h, function()
+            local View = require("modules/filebrowser/patches/stats_tabs/view")
+            buffer = BB.new(w + 14, h + 22, BB.TYPE_BB8)
+            local t = os.time{ year = 2026, month = 12, day = 19, hour = 12 }
+            local function history(percent, extra)
+                return Data.compute(function(_sql, emit)
+                    if not emit then return { { 1, "Book", "Author", 100, "abc" }, { 2, "Other", "", 100, "def" } } end
+                    emit({ 1, t - 86400, 20, 5, 100 })
+                    emit({ 1, t, 90, 6, 100 })
+                    emit({ 1, t + 90, 510, 7, 100 })
+                    emit({ 2, t + 650, 1200, 9, 100 })
+                    if extra then emit({ 1, t + 86400, 420, 8, 100 }) end
+                end, {
+                    { md5 = "abc", status = "reading", percent = percent },
+                    { md5 = "def", std_pages = 150 },
+                }, t + (extra and 90000 or 3600))
+            end
+            view = View:new{ width = w, height = h, S = history(0.5) }
+            view:setPage(2)
+            paint()
+            tap("book")
+            assert.is_true(labels["2 h 52 min · 50 pages"]) -- pace and pages left use the same conversion
+            assert.is_true(labels["2 min 18 sec"])
+            assert.is_true(labels["10 min · 3 pages"]) -- excludes the short day
+            tap("book_activity")
+            assert.is_true(labels["Activity"])
+            assert.is_true(labels["<1"])
+            assert.is_true(labels["Average session"] and labels["Longest session"])
+            assert.is_true(labels["5 min"] and labels["10 min"])
+            assert.is_true(labels["Best day"] and labels["Longest streak"] and labels["1 day"])
+            assert.are.same({ 0, 0, 0, 0, 0, 20, 600 }, view.activity.week)
+            view:setData(history(nil, true))
+            paint()
+            assert.is_true(labels["2 days"])
+            assert.are.same({ 0, 0, 0, 0, 20, 600, 420 }, view.activity.week)
+            tap("book_summary")
+            assert.is_true(labels["Book details"])
+            assert.is_nil(labels["Estimated time left"]) -- no saved position
+            tap("book_activity")
+            tap("back")
+            assert.is_nil(view.activity)
+            tap("book")
+            assert.is_true(labels["Book details"])
+        end)
+
         it("returns to the selected book in All books from Books and Data at " .. w .. "x" .. h, function()
             local View = require("modules/filebrowser/patches/stats_tabs/view")
             local ui, picker = require("ui/uimanager")
@@ -122,7 +167,10 @@ describe("reading statistics tabs", function()
                 assert.is_true(labels["Book 4"])
                 assert.is_true(labels["Pages read"])
                 assert.is_true(labels["Finished"])
+                assert.is_nil(labels["Estimated time left"])
                 assert.is_nil(labels["Today"])
+                tap("book_activity")
+                assert.is_true(labels["Sessions"])
                 tap("back")
                 assert.are.equal(4, picker.item_table.current)
                 picker.close_callback()
@@ -186,6 +234,8 @@ describe("reading statistics tabs", function()
             tap("book")
             assert.is_true(labels["–"])
             assert.is_nil(labels["0"])
+            assert.is_nil(labels["Activity ›"])
+            assert.is_nil(labels["Per reading day"])
             tap("back")
             view:setData(snapshot())
             paint()

@@ -97,14 +97,30 @@ def test_calendar_book_keeps_its_date_and_back_route(stats, via_popup):
     assert (book["book_pages"], book["book_seconds"]) == (9, 9 * 71)
     assert not book.get("popup_title")
 
+    activity = _tap(stats, "book_activity")
+    assert activity["book_id"] == book["book_id"]
+    assert any(target["action"] == "book_summary" for target in activity["targets"])
+
     # Only the Overview's Read today detail follows the current day.
     after = _next_day(stats)
+    assert any(target["action"] == "book_summary" for target in after["targets"])
     for field in ("page", "book_id", "book_date", "book_pages", "book_seconds"):
         assert after[field] == book[field]
     back = _tap(stats, "back")
     assert back["page"] == 3 and back["calendar_day"] == yesterday.day
     assert back.get("book_id") is None
     assert bool(back.get("popup_title")) == via_popup
+
+
+def test_book_activity_switches_in_place(stats):
+    book = _tap(stats, "book")
+    activity = _tap(stats, "book_activity")
+    summary = _tap(stats, "book_summary")
+    for state in (activity, summary):
+        assert state["book_id"] == book["book_id"]
+        assert state["snapshot_id"] == book["snapshot_id"]
+    assert any(t["action"] == "book_activity" for t in summary["targets"])
+    assert _tap(stats, "back").get("book_id") is None
 
 
 def test_overview_book_follows_today(stats):

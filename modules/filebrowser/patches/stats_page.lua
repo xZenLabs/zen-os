@@ -679,10 +679,11 @@ end
 local function showDashboardBook(entry, timestamp, on_back)
     local Source = require("modules/filebrowser/patches/stats_tabs/source")
     local Data = require("modules/filebrowser/patches/stats_tabs/data")
-    local S = Source.load({ omnibus = false })
+    local S, err = Source.load({ omnibus = false })
     local book = S and Data.bookInfo(S, entry.book_id)
     if not book then
-        UIManager:show(require("ui/widget/infomessage"):new{ text = _("No reading statistics yet.") })
+        local text = err and _("Could not read the reading statistics.") or _("No reading statistics yet.")
+        UIManager:show(require("ui/widget/infomessage"):new{ text = text })
         return
     end
     local date

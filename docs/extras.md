@@ -19,7 +19,11 @@ Open **Stats** from the Navbar. Tap a tab or swipe between the four views. Portr
 - **Calendar** shows each day's reading time. Select a date and tap a title, or open **Day details** to choose from the full list.
 - **Data** compares reading totals and pace across periods, charts books finished over the last twelve months and shows averages per finished book.
 
-Tap a book in Stats to see its reading time, pages read, reading days, pace and progress when available. **All books** on Books and Data lists titles with recorded reading history, including older books. **Back** returns to the list or day you opened.
+Tap a title to see your time, pages read, progress and reading dates for that book. **Book details** shows your pace and average time and pages per reading day. If the book has a saved position and a measured pace, it also estimates how long the remaining pages will take.
+
+Tap **Activity** to see your session count, average and longest session, best day and longest streak. The chart shows seven days of reading minutes ending on the last day you read that book. A new session starts after a break of more than an hour from the book. Only days with at least five minutes count toward reading days, daily averages and streaks. Books entered manually without daily records have no Activity view.
+
+**All books** on Books and Data lists titles with recorded reading history, including older books. **Back** returns to the list or day you opened.
 
 A book opened from **Read today** follows your reading-day cutoff. A book opened from Calendar or **Day details** keeps the selected date's time and pages alongside the book's lifetime totals.
 

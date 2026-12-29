@@ -858,6 +858,54 @@ msgstr "Add to collection"
 msgid "Add to vocabulary builder"
 msgstr "Add to vocabulary builder"
 
+#. Type: format
+#. Context: Reading statistics for one book.
+#: view.lua:476
+msgid "%1 days"
+msgstr "%1 days"
+
+#. Type: format
+#. Context: Reading statistics for one book.
+#: view.lua:447
+msgid "%1 min %2 sec"
+msgstr "%1 min %2 sec"
+
+#. Type: format
+#. Context: Reading statistics for one book.
+#: view.lua:383
+msgid "%1 sec"
+msgstr "%1 sec"
+
+#. Type: label
+#. Context: Reading statistics for one book.
+#: view.lua:522 view.lua:527
+msgid "Activity"
+msgstr "Activity"
+
+#. Type: label
+#. Context: Reading statistics for one book.
+#: view.lua:462
+msgid "Average session"
+msgstr "Average session"
+
+#. Type: label
+#. Context: Reading statistics for one book.
+#: view.lua:490
+msgid "Estimated time left"
+msgstr "Estimated time left"
+
+#. Type: label
+#. Context: Reading statistics for one book.
+#: view.lua:463
+msgid "Longest session"
+msgstr "Longest session"
+
+#. Type: label
+#. Context: Reading statistics for one book.
+#: view.lua:476
+msgid "Longest streak"
+msgstr "Longest streak"
+
 #. Type: label
 #. Context: Reading statistics, tabbed layout.
 #: view.lua:602

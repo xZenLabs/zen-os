@@ -75,6 +75,13 @@ describe("cover utility policy", function()
         assert.are.same({ 100, 150, "single", "real_cover" }, { width, height, mode, kind })
     end)
 
+    it("skips generated covers only for callers with their own fallback", function()
+        ZenSpec.replace("bookinfomanager", { getBookInfo = function() return {} end })
+        CoverUtils.genCover = function() return "generated" end
+        assert.is_nil(CoverUtils.makeCover("/empty.epub", nil, { real_only = true }))
+        assert.are.equal("generated", CoverUtils.makeCover("/empty.epub"))
+    end)
+
     it("describes each empty home-book source", function()
         assert.are.equal("Start reading a book to fill this space.",
             CoverUtils.getEmptyPlaceholderText("recently_read"))
