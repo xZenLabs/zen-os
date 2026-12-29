@@ -183,6 +183,27 @@ class TranslationUtilsTest(unittest.TestCase):
             translation_utils.format_entry(book, "%1 livres")
         with self.assertRaises(ValueError):
             translation_utils.format_entry("Library", ("Livre", "Livres"))
+        surplus = ("%1 livre", "%1 livres", "")
+        self.assertTrue(translation_utils.is_translated(book, surplus, 2))
+        self.assertFalse(translation_utils.is_translated(book, surplus, 3))
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = Path(tmp, "fr.po")
+            catalog.write_text('msgid ""\nmsgstr ""\n"Plural-Forms: nplurals=2; plural=(n > 1);\\n"\n', encoding="utf-8")
+            before = catalog.read_text(encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fr.po: '1 book': 3 plural forms"):
+                translation_utils.rewrite_po(str(catalog), {book: surplus}, {}, [], remove_dead=False)
+            self.assertEqual(before, catalog.read_text(encoding="utf-8"))
+
+    def test_counters_are_collected_in_either_quote_style_but_with_one_plural(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(translation_utils, "SCRIPT_DIR", tmp):
+            source = Path(tmp, "a.lua")
+            source.write_text("""local a = count_text('1 book', "%1 books", n)\n""", encoding="utf-8")
+            msgid = next(iter(translation_utils.collect_lua_strings()))
+            self.assertEqual(("1 book", "%1 books"), (msgid, msgid.plural))
+            for other in ('_("1 book")', 'count_text("1 book", "%1 volumes", n)'):
+                Path(tmp, "b.lua").write_text(f"local b = {other}\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, r"a\.lua:1 and b\.lua:1"):
+                    translation_utils.collect_lua_strings()
 
     def test_sync_completes_plural_forms_without_replacing_them(self):
         book = translation_utils.PluralId("1 book", "%1 books")
@@ -210,7 +231,7 @@ class TranslationUtilsTest(unittest.TestCase):
                        if isinstance(msgid, translation_utils.PluralId)}
             self.assertTrue(plurals, catalog.name)
             for msgid, forms in plurals.items():
-                self.assertEqual(expected, len([form for form in forms if form]), f"{catalog.name}: {msgid}")
+                self.assertTrue(len(forms) == expected and all(forms), f"{catalog.name}: {msgid}")
 
     def test_context_comments_are_complete_and_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:

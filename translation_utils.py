@@ -65,9 +65,10 @@ _RE_CGETTEXT_SQ = re.compile(r"(?<![\w_])C_\(\s*'[^']*'\s*,\s*'((?:[^'\\]|\\.)*)
 # Multiline Lua long strings inside _([[...]]) — uncommon but possible
 _RE_GETTEXT_LS = re.compile(_GETTEXT_CALL + r'\(\s*\[\[(.*?)\]\]\s*\)', re.DOTALL)
 
-# count_text("1 book", "%1 books", n) — counters with plural forms
+# count_text("1 book", "%1 books", n) — counters with plural forms, in either quote style
+_LUA_STRING = r"""(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')"""
 _RE_COUNT_TEXT = re.compile(
-    r'(?<![\w_])count_text\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"', re.DOTALL)
+    r"(?<![\w_])count_text\(\s*" + _LUA_STRING + r"\s*,\s*" + _LUA_STRING, re.DOTALL)
 
 ALL_PATTERNS = [
     _RE_GETTEXT_DQ,
@@ -201,7 +202,8 @@ def extract_from_file(path: str) -> list[tuple[str, int, str, str]]:
         for m in pat.finditer(scan_src):
             matches.append((m.start(), m.end(), unescape_lua(m.group(1))))
     for m in _RE_COUNT_TEXT.finditer(scan_src):
-        matches.append((m.start(), m.end(), PluralId(unescape_lua(m.group(1)), unescape_lua(m.group(2)))))
+        singular, plural = (m.group(1) or m.group(2) or ""), (m.group(3) or m.group(4) or "")
+        matches.append((m.start(), m.end(), PluralId(unescape_lua(singular), unescape_lua(plural))))
 
     found = []
     lines = src.splitlines()
@@ -231,6 +233,7 @@ def extract_from_file(path: str) -> list[tuple[str, int, str, str]]:
 def collect_lua_strings() -> dict[str, list[tuple[str, int, str, str]]]:
     """Return source locations, translator notes, or nearby code for every string."""
     result: dict[str, list[tuple[str, int, str, str]]] = {}
+    plurals: dict[str, str | None] = {}
 
     for root, dirs, files in os.walk(SCRIPT_DIR):
         # Prune excluded directories in-place
@@ -241,6 +244,11 @@ def collect_lua_strings() -> dict[str, list[tuple[str, int, str, str]]]:
             fpath = os.path.join(root, fname)
             rel = os.path.relpath(fpath, SCRIPT_DIR)
             for msgid, line, context, kind in extract_from_file(fpath):
+                # A catalog holds one entry per msgid, so its uses must agree on the plural.
+                plural = getattr(msgid, "plural", None)
+                if plurals.setdefault(msgid, plural) != plural:
+                    first_path, first_line = result[msgid][0][:2]
+                    raise ValueError(f"{str(msgid)!r} has different plurals in {first_path}:{first_line} and {rel}:{line}")
                 result.setdefault(msgid, []).append((rel, line, context, kind))
 
     return result
@@ -266,7 +274,7 @@ def plural_count(header: str) -> int:
 def is_translated(msgid: str, msgstr: str | tuple[str, ...], nplurals: int) -> bool:
     """A plural entry needs every form its catalog declares, a singular one just its text."""
     if isinstance(msgid, PluralId):
-        return isinstance(msgstr, tuple) and len(msgstr) >= nplurals and all(msgstr)
+        return isinstance(msgstr, tuple) and len(msgstr) >= nplurals and all(msgstr[:nplurals])
     return isinstance(msgstr, str) and bool(msgstr)
 
 
@@ -368,6 +376,8 @@ def msgid_to_po_line(s: str) -> str:
 def format_entry(msgid: str, msgstr: str | tuple[str, ...] = "", sources: list[tuple[str, int, str, str]] | None = None, context: str | None = None, nplurals: int = 2) -> str:
     if msgstr and isinstance(msgid, PluralId) != isinstance(msgstr, tuple):
         raise ValueError(f"{str(msgid)!r}: a plural entry needs a tuple of forms, any other entry a string")
+    if isinstance(msgid, PluralId) and len(msgstr) > nplurals:
+        raise ValueError(f"{str(msgid)!r}: {len(msgstr)} plural forms, but Plural-Forms declares {nplurals}")
     lines = ["#. Type: message"]
     if sources:
         kinds = {kind for _path, _line, _context, kind in sources}
@@ -418,7 +428,11 @@ def rewrite_po(po_path: str, existing: dict[str, str], lua_strings: dict[str, li
 
     entry_iter = sorted(kept.items(), key=lambda kv: kv[0].lower()) if alphabetize else list(kept.items())
     for msgid, msgstr in entry_iter:
-        parts.append(format_entry(msgid, msgstr, lua_strings.get(msgid), contexts.get(msgid), plural_count(header)).rstrip("\n"))
+        try:
+            entry = format_entry(msgid, msgstr, lua_strings.get(msgid), contexts.get(msgid), plural_count(header))
+        except ValueError as exc:
+            raise ValueError(f"{os.path.basename(po_path)}: {exc}") from None
+        parts.append(entry.rstrip("\n"))
 
     added = len(to_add)
 
@@ -804,4 +818,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as exc:
+        sys.exit(f"Error: {exc}")
