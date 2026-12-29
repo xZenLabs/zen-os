@@ -25,6 +25,7 @@ return function(ctx, self_fc, item)
     local _            = require("gettext")
     local C_           = _.pgettext
     local book_status  = require("common/book_status")
+    local count_text   = require("common/count_text")
     local getFullRefreshMode = require("common/ui/refresh")
     local icons        = require("common/inline_icon_map")
     local library_font = require("modules/filebrowser/patches/library_font")
@@ -154,7 +155,7 @@ return function(ctx, self_fc, item)
         local text_col_w = math.max(avail_w - cover_max_w - 2 * border - gap, Screen:scaleBySize(60))
         local n_files = #group_files
         local subtitle = item._zen_group_subtitle
-            or (n_files == 1 and _("1 book") or (tostring(n_files) .. " " .. _("books")))
+            or count_text("1 book", "%1 books", n_files)
         local vstack = VerticalGroup:new{ align = "left" }
         table.insert(vstack, TextWidget:new{
             text = BD.auto(group_name),
@@ -644,7 +645,7 @@ return function(ctx, self_fc, item)
                             end
                         end
                         if n_pages and n_pages > 0 then
-                            pages_str = n_pages .. " " .. _("pages")
+                            pages_str = count_text("1 page", "%1 pages", n_pages)
                         end
                     end
                     -- Use unified makeCover for single book (with proper scaling)
@@ -798,7 +799,7 @@ return function(ctx, self_fc, item)
                     end
                 end
                 local folder_count_str = n_books > 0
-                    and (n_books == 1 and _("1 book") or (tostring(n_books) .. " " .. _("books")))
+                    and count_text("1 book", "%1 books", n_books)
                     or nil
                 local virtual_folder_str = is_series_group and _("Virtual folder") or nil
                 dialog_title = folder_name_str

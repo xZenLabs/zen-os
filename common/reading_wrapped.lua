@@ -7,6 +7,7 @@
 -- The deck opens on its title slide and reads the year behind it; covers load a slide
 -- ahead, so nothing waits on a book file.
 
+local count_text = require("common/count_text")
 local _ = require("gettext")
 local T = require("ffi/util").template
 local datetime = require("datetime")
@@ -336,7 +337,7 @@ function M.buildPages(data, finished)
     add(title_page(year))
 
     add(with_covers({ icon = icon("bookshelf"),
-        stat = data.books == 1 and _("1 book read") or T(_("%1 books read"), data.books),
+        stat = count_text("1 book read", "%1 books read", data.books),
         description = T(pick(BOOK_QUIPS, data.books), data.books) }, data.top_books))
 
     if finished and finished[1] then
@@ -358,7 +359,7 @@ function M.buildPages(data, finished)
         if book.pages > 0 and (not most_pages or book.pages > most_pages.pages) then most_pages = book end
     end
     add(with_covers({ icon = icon("book_open"),
-        stat = data.pages == 1 and _("1 page turned") or T(_("%1 pages turned"), data.pages),
+        stat = count_text("1 page turned", "%1 pages turned", data.pages),
         stat_label = most_pages and clean(most_pages.title) and T(_("Top: %1"), clean(most_pages.title)) or nil,
         description = T(pick(PAGE_QUIPS, data.pages), data.pages) }, { most_pages }, 1))
 
@@ -382,7 +383,7 @@ function M.buildPages(data, finished)
     end
     if prolific and prolific ~= author then
         add(with_covers({ title = _("Most books by one author"), icon = icon("library_shelves"), stat = prolific.name,
-            stat_label = T(_("%1 books this year"), prolific.books),
+            stat_label = count_text("1 book this year", "%1 books this year", prolific.books),
             description = T(pick(PROLIFIC_QUIPS, prolific.books), prolific.name, prolific.books) }, books_listing(data, "authors", prolific.name)))
     end
 
@@ -405,8 +406,7 @@ function M.buildPages(data, finished)
     local noted = data.most_annotated
     if noted and clean(noted.title) then
         add(with_covers({ title = _("Most highlighted"), icon = icon("annotations"), name = clean(noted.title), byline = byline(noted.authors),
-            stat_label = noted.annotations == 1 and _("1 highlight or note")
-                or T(_("%1 highlights and notes"), noted.annotations),
+            stat_label = count_text("1 highlight or note", "%1 highlights and notes", noted.annotations),
             description = pick(ANNOTATION_QUIPS, noted.annotations) }, { noted }, 1))
     end
 
@@ -422,7 +422,7 @@ function M.buildPages(data, finished)
         local ts = date_ts(best.date)
         add(with_covers({ title = _("Biggest day"), icon = icon("lightning"), stat = fmt_time(best.duration),
             stat_label = ts and T(_("%1 %2, %3 pages"), month_name(ts), os.date("*t", ts).day, best.pages)
-                or T(_("%1 pages"), best.pages),
+                or count_text("1 page", "%1 pages", best.pages),
             description = T(any(BEST_DAY_QUIPS), best.pages) }, function()
                 return books_read(data, { best.books })
             end))

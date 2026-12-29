@@ -41,6 +41,7 @@ local icons = require("common/inline_icon_map")
 local utils = require("common/utils")
 local datetime = require("datetime")
 local Screen = Device.screen
+local count_text = require("common/count_text")
 local _ = require("gettext")
 
 local StatsPage = {}
@@ -98,7 +99,7 @@ local function displayBlockTitle(block)
     local title = blockTitle(block)
     if block.id == "trend_graph" then
         title = title .. " " .. metricLabel(block.metric) .. ", "
-            .. tostring(block.range_days or 14) .. _(" days")
+            .. count_text("1 day", "%1 days", block.range_days or 14)
     elseif block.id == "calendar" then
         title = ""
     end
@@ -1551,7 +1552,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
         for _i, range in ipairs({ 7, 14, 30, 90 }) do
             local selected = blocks_config[block_idx].range_days == range
             buttons[#buttons + 1] = {{
-                text = tostring(range) .. _(" days") .. (selected and "  " .. icons.check or ""),
+                text = count_text("1 day", "%1 days", range) .. (selected and "  " .. icons.check or ""),
                 enabled = not selected,
                 callback = function()
                     UIManager:close(menu._zen_block_dlg)
@@ -1644,7 +1645,7 @@ function StatsPage.create(createStatusRow, repaintTitleBar, zen_plugin)
                 callback = function() showMetricMenu(block_idx) end,
             }}
             buttons[#buttons + 1] = {{
-                text = _("Range") .. ": " .. tostring(current.range_days or 14) .. _(" days"),
+                text = _("Range") .. ": " .. count_text("1 day", "%1 days", current.range_days or 14),
                 callback = function() showRangeMenu(block_idx) end,
             }}
         end

@@ -38,6 +38,7 @@ local function apply_browser_list_item_layout()
     local util = require("util")
     local zen_utils = require("common/utils")
     local SourceBadge = require("common/source_badge")
+    local count_text = require("common/count_text")
     local _ = require("gettext")
 
     local Screen = Device.screen
@@ -210,13 +211,15 @@ local function apply_browser_list_item_layout()
                         fs_right = math.min(fs_right, math.max(8, math.floor(content_h * 0.34)))
                         if dir_count > 0 then
                             table.insert(right_widgets, TextWidget:new{
-                                text = tostring(dir_count) .. " " .. (dir_count == 1 and _("Folder") or _("Folders")),
+                                -- Translators: Number of subfolders, shown beside a folder in the detailed list.
+                                text = count_text("1 Folder", "%1 Folders", dir_count),
                                 face = library_font.getFace(fs_right),
                                 padding = 0,
                             })
                         end
                         table.insert(right_widgets, TextWidget:new{
-                            text = tostring(file_count) .. " " .. (file_count == 1 and _("Book") or _("Books")),
+                            -- Translators: Number of books, shown beside a folder in the detailed list.
+                            text = count_text("1 Book", "%1 Books", file_count),
                             face = library_font.getFace(fs_right),
                             padding = 0,
                         })

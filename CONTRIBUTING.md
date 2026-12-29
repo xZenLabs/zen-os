@@ -64,6 +64,8 @@ Open the existing `.po` file for your language, correct or complete the `msgstr`
 - Keep placeholders intact: `%d`, `%s`, `%%`, and `\n` must appear in `msgstr` exactly as they do in `msgid`
 - Leave `msgstr ""` empty for any string you are unsure about — the English original will be shown as a fallback
 - If your language has different plural forms, set `Plural-Forms` in the header accordingly
+- Entries with `msgid_plural` need one `msgstr[n]` for each form. Use `%1` in every form that covers
+  more than one number: in Ukrainian, `msgstr[0]` is used for 1, 21 and 31, so it is `%1 книга`, not `1 книга`
 
 ---
 
@@ -145,6 +147,11 @@ The project config is in `.luacheckrc` and is aligned with KOReader's baseline (
 
    -- incorrect — not translatable
    text = "Something went wrong."
+   ```
+   For a counter, use `count_text` so every language gets the right plural form:
+   ```lua
+   local count_text = require("common/count_text")
+   text = count_text("1 book", "%1 books", count)
    ```
 5. If your change introduces new strings, add entries to `locales/en.po`:
    ```

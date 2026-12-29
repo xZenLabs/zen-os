@@ -30,6 +30,7 @@ local ZenTabBar      = require("common/ui/zen_tab_bar")
 local utils          = require("common/utils")
 local lfs            = require("libs/libkoreader-lfs")
 local PresetStore    = require("config/preset_store")
+local count_text     = require("common/count_text")
 local _              = require("gettext")
 local T              = require("ffi/util").template
 
@@ -181,13 +182,13 @@ local function day_ago(t, now)
     local n = math.floor((midday(now) - midday(t)) / DAY + 0.5)
     if n <= 0 then return _("today") end
     if n == 1 then return _("yesterday") end
-    return T(_("%1 days ago"), n)
+    return count_text("1 day ago", "%1 days ago", n)
 end
 
 local RANGES = {
-    { id = "1", label = _("1 day") },
-    { id = "7", label = _("7 days") },
-    { id = "30", label = _("30 days") },
+    { id = "1", label = count_text("1 day", "%1 days", 1) },
+    { id = "7", label = count_text("1 day", "%1 days", 7) },
+    { id = "30", label = count_text("1 day", "%1 days", 30) },
     { id = "charge", label = _("Since charge") },
 }
 

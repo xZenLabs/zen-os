@@ -1,6 +1,7 @@
 local ConfigManager = require("config/manager")
 local author_sort = require("common/author_sort")
 local book_status = require("common/book_status")
+local count_text = require("common/count_text")
 local HistoryIndex = require("common/history_index")
 local icons = require("common/inline_icon_map")
 local apply_button_group_font = require("common/ui/library_button_font")
@@ -1503,8 +1504,7 @@ function M.showSourceContextMenu(tab_id, menu, options)
         fm.file_chooser:showFileDialog({
             _zen_group_files = files,
             _zen_group_name = _("To Be Read"),
-            _zen_group_subtitle = count == 1 and _("1 book")
-                or (tostring(count) .. " " .. _("books")),
+            _zen_group_subtitle = count_text("1 book", "%1 books", count),
             _zen_sort_cb = options.sort_cb or function()
                 showDetailSortDialog(tab_id, tab_id, menu, files)
             end,
@@ -1534,17 +1534,13 @@ function M.showSourceContextMenu(tab_id, menu, options)
     end
     local subtitle
     if tab_id == "authors" then
-        subtitle = count == 1 and _("1 author")
-            or (tostring(count) .. " " .. _("authors"))
+        subtitle = count_text("1 author", "%1 authors", count)
     elseif tab_id == "languages" then
-        subtitle = count == 1 and _("1 language")
-            or (tostring(count) .. " " .. _("languages"))
+        subtitle = count_text("1 language", "%1 languages", count)
     elseif tab_id == "tags" then
-        subtitle = count == 1 and _("1 tag")
-            or (tostring(count) .. " " .. _("tags"))
+        subtitle = count_text("1 tag", "%1 tags", count)
     else
-        subtitle = count == 1 and _("1 series")
-            or (tostring(count) .. " " .. _("series"))
+        subtitle = count_text("1 series", "%1 series", count)
     end
     fm.file_chooser:showFileDialog({
         _zen_group_files = {},

@@ -138,6 +138,49 @@ class TranslationUtilsTest(unittest.TestCase):
             self.assertEqual("zh-TW", translation_utils.GOOGLE_LOCALES["zh_HK"])
             self.assertEqual("zh-TW", translation_utils.GOOGLE_LOCALES["zh_MO"])
 
+    def test_plural_entries_survive_extraction_parsing_and_rewrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "counter.lua"
+            source.write_text('local text = count_text("1 book", "%1 books", n)\n', encoding="utf-8")
+            msgid = translation_utils.extract_from_file(str(source))[0][0]
+            self.assertEqual(("1 book", "%1 books"), (msgid, msgid.plural))
+
+            header = 'msgid ""\nmsgstr ""\n"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n<5 ? 1 : 2);\\n"\n'
+            catalog = root / "uk.po"
+            catalog.write_text(header, encoding="utf-8")
+            sources = {msgid: [("counter.lua", 1, "", "label")]}
+            translation_utils.rewrite_po(str(catalog), {}, sources, [msgid], remove_dead=False)
+            self.assertIn('msgid_plural "%1 books"\nmsgstr[0] ""\nmsgstr[1] ""\nmsgstr[2] ""\n',
+                          catalog.read_text(encoding="utf-8"))
+            self.assertEqual({"1 book": ()}, translation_utils.parse_po(str(catalog)))
+
+            forms = {msgid: ("%1 книга", "%1 книги", "%1 книг")}
+            translation_utils.rewrite_po(str(catalog), forms, sources, [], remove_dead=True, alphabetize=True)
+            self.assertEqual(forms, translation_utils.parse_po(str(catalog)))
+
+    def test_machine_translated_plurals_always_show_the_number(self):
+        plural = translation_utils.PluralId("1 book", "%1 books")
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "uk.po").write_text(
+                'msgid ""\nmsgstr ""\n"Plural-Forms: nplurals=3; plural=0;\\n"\n', encoding="utf-8")
+            with patch.object(translation_utils, "LOCALES_DIR", tmp), \
+                    patch.object(translation_utils, "google_api_key", return_value="key"), \
+                    patch.object(translation_utils, "google_translate_batch",
+                                 side_effect=lambda texts, _locale, _key: [text.upper() for text in texts]):
+                self.assertEqual({"1 book": ("%1 BOOKS",) * 3, "Library": "LIBRARY"},
+                                 translation_utils.translate_strings("uk", [plural, "Library"]))
+        self.assertEqual({"1 book": ("1 book", "%1 books")}, translation_utils.translate_strings("en", [plural]))
+
+    def test_every_catalog_has_all_the_plural_forms_it_declares(self):
+        for catalog in sorted(Path(translation_utils.LOCALES_DIR).glob("*.po")):
+            expected = translation_utils.plural_count(translation_utils.po_header(str(catalog)))
+            plurals = {msgid: forms for msgid, forms in translation_utils.parse_po(str(catalog)).items()
+                       if isinstance(msgid, translation_utils.PluralId)}
+            self.assertTrue(plurals, catalog.name)
+            for msgid, forms in plurals.items():
+                self.assertEqual(expected, len([form for form in forms if form]), f"{catalog.name}: {msgid}")
+
     def test_context_comments_are_complete_and_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

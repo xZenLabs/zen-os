@@ -64,6 +64,10 @@ _RE_CGETTEXT_SQ = re.compile(r"(?<![\w_])C_\(\s*'[^']*'\s*,\s*'((?:[^'\\]|\\.)*)
 # Multiline Lua long strings inside _([[...]]) — uncommon but possible
 _RE_GETTEXT_LS = re.compile(_GETTEXT_CALL + r'\(\s*\[\[(.*?)\]\]\s*\)', re.DOTALL)
 
+# count_text("1 book", "%1 books", n) — counters with plural forms
+_RE_COUNT_TEXT = re.compile(
+    r'(?<![\w_])count_text\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"', re.DOTALL)
+
 ALL_PATTERNS = [
     _RE_GETTEXT_DQ,
     _RE_GETTEXT_SQ,
@@ -71,6 +75,17 @@ ALL_PATTERNS = [
     _RE_CGETTEXT_SQ,
     _RE_GETTEXT_LS,
 ]
+
+
+class PluralId(str):
+    """A msgid with a msgid_plural. Its translation is a tuple of forms, () when untranslated."""
+
+    plural: str
+
+    def __new__(cls, singular: str, plural: str) -> "PluralId":
+        self = super().__new__(cls, singular)
+        self.plural = plural
+        return self
 
 
 def unescape_lua(s: str) -> str:
@@ -184,6 +199,8 @@ def extract_from_file(path: str) -> list[tuple[str, int, str, str]]:
     for pat in ALL_PATTERNS:
         for m in pat.finditer(scan_src):
             matches.append((m.start(), m.end(), unescape_lua(m.group(1))))
+    for m in _RE_COUNT_TEXT.finditer(scan_src):
+        matches.append((m.start(), m.end(), PluralId(unescape_lua(m.group(1)), unescape_lua(m.group(2)))))
 
     found = []
     lines = src.splitlines()
@@ -239,17 +256,27 @@ def po_header(po_path: str) -> str:
     return re.split(r"\n\n+", content.rstrip("\n"), maxsplit=1)[0]
 
 
-def parse_po_text(content: str) -> dict[str, str]:
-    """Return {msgid: msgstr} from single- or multiline PO entries."""
-    entries: dict[str, str] = {}
-    msgid = msgstr = None
+def plural_count(header: str) -> int:
+    """Return nplurals from a catalog header, 2 (as in English) when it is not declared."""
+    match = re.search(r"nplurals\s*=\s*(\d+)", header)
+    return int(match.group(1)) if match else 2
+
+
+def parse_po_text(content: str) -> dict[str, str | tuple[str, ...]]:
+    """Return {msgid: msgstr} from single- or multiline PO entries; plural entries map to their forms."""
+    entries: dict[str, str | tuple[str, ...]] = {}
+    msgid = msgstr = plural = None
+    forms: list[str] = []
     field = None
 
     def flush() -> None:
-        nonlocal msgid, msgstr, field
-        if msgid and msgstr is not None:
+        nonlocal msgid, msgstr, plural, forms, field
+        if msgid and plural is not None:
+            entries[PluralId(msgid, plural)] = tuple(forms) if any(forms) else ()
+        elif msgid and msgstr is not None:
             entries[msgid] = msgstr
-        msgid = msgstr = None
+        msgid = msgstr = plural = None
+        forms = []
         field = None
 
     for raw_line in content.splitlines():
@@ -261,6 +288,12 @@ def parse_po_text(content: str) -> dict[str, str]:
                 flush()
             msgid = ast.literal_eval(line[6:].strip())
             field = "msgid"
+        elif line.startswith("msgid_plural "):
+            plural = ast.literal_eval(line[13:].strip())
+            field = "msgid_plural"
+        elif line.startswith("msgstr["):
+            forms.append(ast.literal_eval(line.split("]", 1)[1].strip()))
+            field = "msgstr[]"
         elif line.startswith("msgstr "):
             msgstr = ast.literal_eval(line[7:].strip())
             field = "msgstr"
@@ -268,6 +301,10 @@ def parse_po_text(content: str) -> dict[str, str]:
             value = ast.literal_eval(line)
             if field == "msgid":
                 msgid += value
+            elif field == "msgid_plural":
+                plural += value
+            elif field == "msgstr[]":
+                forms[-1] += value
             else:
                 msgstr += value
     flush()
@@ -286,7 +323,7 @@ def parse_po(po_path: str) -> dict[str, str]:
 def is_human_context(context: str) -> bool:
     """Distinguish readable descriptions from legacy Lua excerpts."""
     return bool(context.strip()) and not re.search(
-        _GETTEXT_CALL + r"\s*\(|(?<![\w_])C_\s*\(|\b\w+(?:\.\w+)*\s*=(?!=)|\bfunction\s*\(",
+        _GETTEXT_CALL + r"\s*\(|(?<![\w_])(?:C_|count_text)\s*\(|\b\w+(?:\.\w+)*\s*=(?!=)|\bfunction\s*\(",
         context,
     )
 
@@ -317,7 +354,7 @@ def msgid_to_po_line(s: str) -> str:
     return escaped
 
 
-def format_entry(msgid: str, msgstr: str = "", sources: list[tuple[str, int, str, str]] | None = None, context: str | None = None) -> str:
+def format_entry(msgid: str, msgstr: str | tuple[str, ...] = "", sources: list[tuple[str, int, str, str]] | None = None, context: str | None = None, nplurals: int = 2) -> str:
     lines = ["#. Type: message"]
     if sources:
         kinds = {kind for _path, _line, _context, kind in sources}
@@ -336,10 +373,15 @@ def format_entry(msgid: str, msgstr: str = "", sources: list[tuple[str, int, str
         lines.append("#: " + " ".join(refs))
     if context:
         lines.insert(1, f"#. Context: {context}")
-    lines.extend((
-        f'msgid "{msgid_to_po_line(msgid)}"',
-        f'msgstr "{msgid_to_po_line(msgstr)}"',
-    ))
+    lines.append(f'msgid "{msgid_to_po_line(msgid)}"')
+    if isinstance(msgid, PluralId):
+        lines.append(f'msgid_plural "{msgid_to_po_line(msgid.plural)}"')
+        lines.extend(
+            f'msgstr[{index}] "{msgid_to_po_line(form)}"'
+            for index, form in enumerate(msgstr or ("",) * nplurals)
+        )
+    else:
+        lines.append(f'msgstr "{msgid_to_po_line(msgstr)}"')
     return "\n".join(lines) + "\n"
 
 
@@ -363,7 +405,7 @@ def rewrite_po(po_path: str, existing: dict[str, str], lua_strings: dict[str, li
 
     entry_iter = sorted(kept.items(), key=lambda kv: kv[0].lower()) if alphabetize else list(kept.items())
     for msgid, msgstr in entry_iter:
-        parts.append(format_entry(msgid, msgstr, lua_strings.get(msgid), contexts.get(msgid)).rstrip("\n"))
+        parts.append(format_entry(msgid, msgstr, lua_strings.get(msgid), contexts.get(msgid), plural_count(header)).rstrip("\n"))
 
     added = len(to_add)
 
@@ -384,7 +426,7 @@ def write_updated_po(po_path: str, existing: dict[str, str], to_add: list[str], 
     additions = []
     contexts = read_po_contexts(os.path.join(os.path.dirname(po_path), "en.po"))
     for msgid in sorted(to_add):
-        additions.append(format_entry(msgid, sources=lua_strings.get(msgid), context=contexts.get(msgid)))
+        additions.append(format_entry(msgid, sources=lua_strings.get(msgid), context=contexts.get(msgid), nplurals=plural_count(content)))
 
     with open(po_path, "w", encoding="utf-8") as f:
         f.write(content + "\n".join(additions))
@@ -566,7 +608,7 @@ def google_translate(text: str, locale: str, timeout: int = 30) -> str:
 def translate_strings(locale: str, msgids: list[str]) -> dict[str, str]:
     """Translate msgids in Cloud Translation's maximum batch size."""
     if locale == "en":
-        return {msgid: msgid for msgid in msgids}
+        return {msgid: (str(msgid), msgid.plural) if isinstance(msgid, PluralId) else msgid for msgid in msgids}
     api_key = google_api_key()
     if not api_key:
         raise RuntimeError("set GOOGLE_TRANSLATE_API_KEY in .env to use --sync translation")
@@ -575,7 +617,16 @@ def translate_strings(locale: str, msgids: list[str]) -> dict[str, str]:
         translated.extend(google_translate_batch(
             msgids[start:start + GOOGLE_TRANSLATE_BATCH_SIZE], locale, api_key,
         ))
-    return dict(zip(msgids, translated))
+    result = dict(zip(msgids, translated))
+    plurals = [msgid for msgid in msgids if isinstance(msgid, PluralId)]
+    if plurals:
+        # Google knows no plural forms, so every form gets the general plural, which always
+        # shows the number; a translator refines the rest.
+        nplurals = plural_count(po_header(os.path.join(LOCALES_DIR, f"{locale}.po")))
+        general = translate_strings(locale, [msgid.plural for msgid in plurals])
+        for msgid in plurals:
+            result[msgid] = (general[msgid.plural],) * nplurals if general[msgid.plural] else ()
+    return result
 
 
 def sync_catalogs(po_files: list[str], lua_strings: dict[str, list[tuple[str, int, str, str]]]) -> None:

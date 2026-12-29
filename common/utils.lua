@@ -396,8 +396,11 @@ local _ = require("gettext")
 --- @param long  boolean|nil  true for full form ("pages"), false for short ("p.")
 --- @return string
 function M.formatPageCount(pages, long)
-    local label = long and _("pages") or _("p.")
-    return tostring(pages) .. "\u{00A0}" .. label
+    if long then
+        local count_text = require("common/count_text")
+        return (count_text("1 page", "%1 pages", pages):gsub(" ", "\u{00A0}"))
+    end
+    return tostring(pages) .. "\u{00A0}" .. _("p.")
 end
 
 --- Resolve the stable page count, optionally reusing metadata already read by

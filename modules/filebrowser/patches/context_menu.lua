@@ -14,6 +14,7 @@ local function apply_context_menu()
     local getFullRefreshMode = require("common/ui/refresh")
     local _            = require("gettext")
     local C_           = _.pgettext
+    local count_text   = require("common/count_text")
     local archive_actions = require("common/archive_actions")
     local book_status  = require("common/book_status")
     local ConfigManager = require("config/manager")
@@ -542,8 +543,7 @@ local function apply_context_menu()
             end
             table.sort(items, function(a, b) return a.path < b.path end)
             local count = #items
-            local title = count == 1 and _("1 file")
-                or require("ffi/util").template(_("%1 files"), count)
+            local title = count_text("1 file", "%1 files", count)
             local enabled = count > 0
             local context_menu = zen_plugin and zen_plugin.config
                 and zen_plugin.config.context_menu

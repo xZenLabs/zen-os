@@ -4,6 +4,7 @@ local submenu_arrow = icons.arrow_right
 local Cover  = require("common/cover_utils")
 local Background = require("common/ui/background")
 local SharedState = require("common/shared_state")
+local count_text = require("common/count_text")
 local _ = require("gettext")
 
 logger.dbg("module loaded")
@@ -418,8 +419,7 @@ local function apply_collections()
             fm.file_chooser:showFileDialog({
                 _zen_group_files     = files,
                 _zen_group_name      = display_name,
-                _zen_group_subtitle  = book_count == 1 and _("1 book")
-                                      or (tostring(book_count) .. " " .. _("books")),
+                _zen_group_subtitle  = count_text("1 book", "%1 books", book_count),
                 _zen_sort_cb         = function()
                     show_coll_sort_submenu(coll_name, function() end, reopen_collection_list)
                 end,
@@ -515,8 +515,7 @@ local function apply_collections()
             fm.file_chooser:showFileDialog({
                 _zen_group_files       = files,
                 _zen_group_name        = display_name,
-                _zen_group_subtitle    = book_count == 1 and _("1 book")
-                                         or (tostring(book_count) .. " " .. _("books")),
+                _zen_group_subtitle    = count_text("1 book", "%1 books", book_count),
                 _zen_is_folder_view    = true,
                 _zen_sort_cb           = function()
                     show_coll_sort_submenu(raw_coll_name, function() end, reopen_collection)

@@ -8,6 +8,7 @@ local LibraryFont = require("modules/filebrowser/patches/library_font")
 local LibraryFontPath = require("common/library_font_path")
 local utils = require("common/utils")
 local T = require("ffi/util").template
+local count_text = require("common/count_text")
 local _ = require("gettext")
 
 local M = {}
@@ -393,7 +394,8 @@ function M.buildSpec(ui, opts)
         rating = add_rating,
         annotations = function()
             if enabled("annotations") and annotation_count > 0 then
-                add_detail(tostring(annotation_count) .. " " .. _("Annotations"),
+                -- Translators: Number of annotations in the book details.
+                add_detail(count_text("1 Annotation", "%1 Annotations", annotation_count),
                     "secondary", false, 3)
             end
         end,
