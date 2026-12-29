@@ -258,7 +258,7 @@ def test_metadata_list_rows_follow_detailed_item_settings(display_mode: str, cus
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_select", label="List")["ok"]
                 labels = driver.command("settings_page_state")["settings"]["labels"]
-                assert labels == ["Items per page: 5", "Detailed list items", "Show progress bar", "Hide list borders"]
+                assert labels == ["Items per page: 5", "Detailed list items", "Show filename extension", "Show progress bar", "Hide list borders"]
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_back")["ok"]
                 assert driver.command("settings_page_select", label="Scroll bar")["ok"]

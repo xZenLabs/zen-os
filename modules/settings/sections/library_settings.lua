@@ -942,6 +942,21 @@ function M.build(ctx)
         callback = show_detailed_items,
     }, icons.details)
     list_items[#list_items + 1] = {
+        text = _("Show filename extension"),
+        enabled_func = function() return ListFields.enabled(config.browser_list_item_layout, "filename") end,
+        checked_func = function()
+            local cfg = config.browser_list_item_layout
+            return not (type(cfg) == "table" and cfg.show_filename_extension == false)
+        end,
+        callback = function()
+            if type(config.browser_list_item_layout) ~= "table" then config.browser_list_item_layout = {} end
+            local cfg = config.browser_list_item_layout
+            cfg.show_filename_extension = cfg.show_filename_extension == false
+            plugin:saveConfig()
+            rebuild_filechooser()
+        end,
+    }
+    list_items[#list_items + 1] = {
         text = _("Show progress bar"),
         checked_func = function()
             local cfg = config.browser_list_item_layout

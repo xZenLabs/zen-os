@@ -7610,6 +7610,12 @@ msgstr "Pokazuj odznakę ulubionych"
 
 #. Type: setting
 #. Context: Settings label in the Library appearance and behavior settings.
+#: library_settings.lua:945
+msgid "Show filename extension"
+msgstr "Pokazuj rozszerzenie w nazwie pliku"
+
+#. Type: setting
+#. Context: Settings label in the Library appearance and behavior settings.
 #: library_settings.lua:461
 msgid "Show folder name"
 msgstr "Pokazuj nazwę folderu"
