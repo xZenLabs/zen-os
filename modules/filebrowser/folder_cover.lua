@@ -488,7 +488,8 @@ local finished_cache = {} -- path -> { mtime, revision, sources, at, value }
 
 local function member_status(entry)
     if entry._zen_effective_status then return entry._zen_effective_status end
-    if entry.status ~= nil or entry.percent_finished ~= nil then
+    -- Not percent_finished alone: series grouping and sorting default it to 0.
+    if entry.status ~= nil then
         return BookStatus.getEffectiveStatus(entry.status, entry.percent_finished)
     end
     local path = entry.path or entry.file

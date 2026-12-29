@@ -526,6 +526,23 @@ describe("shared folder cover provider", function()
         assert.is_false(FolderCover.allBooksFinished({}, entry, {}, 0))
     end)
 
+    it("reads a series member's status despite its placeholder progress", function()
+        local statuses = { ["/library/1.epub"] = "complete", ["/library/2.epub"] = "complete" }
+        ZenSpec.replace("common/book_status", {
+            getEffectiveStatus = function(status) return status or "new" end,
+            getEffectiveStatusFromFile = function(path) return statuses[path] end,
+        })
+        local FolderCover = require("modules/filebrowser/folder_cover")
+        local entry = { is_series_group = true, series_items = {
+            { path = "/library/1.epub", percent_finished = 0 },
+            { path = "/library/2.epub", percent_finished = 0 },
+        } }
+
+        assert.is_true(FolderCover.allBooksFinished({}, entry, {}, 2))
+        statuses["/library/2.epub"] = "reading"
+        assert.is_false(FolderCover.allBooksFinished({}, entry, {}, 2))
+    end)
+
     it("checks finished physical folders in one walk without sorting every book", function()
         local books = {}
         for index = 1, 1000 do

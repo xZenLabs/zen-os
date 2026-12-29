@@ -267,7 +267,9 @@ local function apply_zen_renderer()
         item._zen_effective_status = item.entry._zen_effective_status
             or book_status.getEffectiveStatus(item.entry.status, item.entry.percent_finished)
         local badges = plugin_config().browser_cover_badges or {}
-        if badges.dim_finished_books == true
+        -- A finished series also gets the read badge; its members are already
+        -- listed, unlike a folder's, which would need a directory scan.
+        if (badges.dim_finished_books == true or item.entry.is_series_group)
                 and item._zen_effective_status ~= "complete"
                 and FolderCover.allBooksFinished(
                     item.menu, item.entry, result.entries, result.count) then
@@ -680,9 +682,10 @@ local function apply_zen_renderer()
         utils.paintBadgeText(bb, widget, x, y + 0.5)
     end
 
+    -- on_left: paint it in the top-left corner instead of the top-right one.
     -- Returns how far down from the cover's top edge it reaches, outline
     -- included; nil when it isn't painted.
-    local function paint_progress_badge(item, bb, config)
+    local function paint_progress_badge(item, bb, config, on_left)
         local badge = config.browser_cover_badges or {}
         if badge.show_mosaic_progress ~= true or not item._zen_effective_status then return end
         local effective_status = item._zen_effective_status
@@ -700,7 +703,9 @@ local function apply_zen_renderer()
         local width = math.floor(size * 1.2)
         local height = math.floor(size * 1.1)
         local color, foreground = badge_colors(config)
-        local x = frame.dimen.x + frame.dimen.w - width - math.floor(width * 0.25)
+        local side = math.floor(width * 0.25)
+        local x = on_left and frame.dimen.x + side
+            or frame.dimen.x + frame.dimen.w - width - side
         local y = frame.dimen.y + 2
         local reach = y + height + 2 - frame.dimen.y
         paint_pentagon(bb, x - 2, y - 2, width + 4, height + 4, foreground)
@@ -917,6 +922,12 @@ local function apply_zen_renderer()
         dim_finished_cover(self, bb, config)
         if not self._zen_is_book then
             FolderCover.paintDecorations(self, bb, config, x, y)
+            if self._zen_tile_kind == "series_group" and self._zen_effective_status == "complete" then
+                -- The book count, when shown, has the top-right corner.
+                local folder = config.browser_folder_cover or {}
+                paint_progress_badge(self, bb, config,
+                    folder.show_item_count ~= false and self._zen_folder_count ~= nil)
+            end
         else
             local favorite_reach = paint_favorite_badge(self, bb, config) or 0
             paint_native_progress(self, bb, config)

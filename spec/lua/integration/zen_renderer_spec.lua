@@ -436,6 +436,60 @@ describe("Zen renderer", function()
         assert.are.equal(1, dimmed)
     end)
 
+    it("puts the finished badge on series whose books are all finished", function()
+        local config = _G.__ZEN_UI_PLUGIN.config
+        config.browser_cover_badges = { show_mosaic_progress = true }
+        config.browser_folder_cover = { show_item_count = true }
+        local utils = require("common/utils")
+        local real_check = utils.paintBadgeCheck
+        finally(function() utils.paintBadgeCheck = real_check end)
+        local checks = {}
+        utils.paintBadgeCheck = function(_bb, x) checks[#checks + 1] = x end
+        require("modules/filebrowser/patches/zen_renderer")()
+        local function entry(title, finished, is_series)
+            return {
+                title = title, path = "/" .. title, all_finished = finished,
+                is_series_group = is_series, attr = { mode = "directory" },
+            }
+        end
+        local menu = {
+            name = "filemanager",
+            item_table = {
+                entry("Finished", true, true), entry("Reading", false, true), entry("Folder", true),
+            },
+            item_group = {}, layout = {}, items_to_update = {}, page = 1,
+            perpage = 3, nb_cols = 3, item_margin = 1, item_width = 100,
+            item_height = 150, item_dimen = { copy = function() return {} end },
+            inner_dimen = { w = 330 }, _do_cover_images = true,
+        }
+        MosaicMenu._updateItemsBuildUI(menu)
+        local bb = {
+            paintRectRGB32 = function() end,
+            paintRect = function() end,
+            paintRoundedRect = function() end,
+        }
+        local function paint(item)
+            checks = {}
+            item._zen_folder_count = 2
+            item._zen_cover_frame.dimen = { x = 0, y = 0, w = 100, h = 150 }
+            item:paintTo(bb, 0, 0)
+            return checks
+        end
+        local finished, reading, folder = unpack(menu.layout[1])
+
+        -- Left of the book count, or in the usual corner without it.
+        assert.are.equal(1, #paint(finished))
+        assert.is_true(checks[1] < 50)
+        config.browser_folder_cover.show_item_count = false
+        assert.are.equal(1, #paint(finished))
+        assert.is_true(checks[1] > 50)
+
+        assert.are.equal(0, #paint(reading))
+        assert.are.equal(0, #paint(folder))
+        config.browser_cover_badges.show_mosaic_progress = false
+        assert.are.equal(0, #paint(finished))
+    end)
+
     it("dims a finished book without cached cover metadata", function()
         resolved_status = "complete"
         _G.__ZEN_UI_PLUGIN.config.browser_cover_badges = { dim_finished_books = true }
