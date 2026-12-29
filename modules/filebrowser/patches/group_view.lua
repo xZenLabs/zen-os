@@ -775,12 +775,12 @@ local function sortDetailFiles(files, collate, reverse)
             sort_key = fpath:match("([^/]+)$") or fpath
         end
 
-        table.insert(items, { path = fpath, key = sort_key,
+        table.insert(items, { path = fpath, key = sort_key, text = sort_key,
             doc_props = collate == "title_natural" and { display_title = sort_key } or nil })
     end
 
     -- Sort by key
-    if collate ~= "title_natural" then
+    if collate ~= "title_natural" and collate ~= "natural" then
         local title_key = key_cache(title_sort.sortKey)
         table.sort(items, function(a, b)
             if collate == "series_index" or collate == "access" then
@@ -802,7 +802,7 @@ local function sortDetailFiles(files, collate, reverse)
         end)
     else
         local BookList = require("ui/widget/booklist")
-        local sort_func = BookList.collates.title_natural.init_sort_func()
+        local sort_func = BookList.collates[collate].init_sort_func()
 
         table.sort(items, function(a, b)
             local first, second = a, b
@@ -897,6 +897,7 @@ local function showDetailSortDialog(group_name, tab_id, menu, files, reload_file
         { key = "title",         text = icons.font .. "  " .. _("Title") },
         { key = "title_natural", text = icons.title .. "  " .. _("Title natural") },
         { key = "strcoll",       text = icons.filename .. "  " .. _("Filename") },
+        { key = "natural",       text = icons.filename .. "  " .. _("Filename natural") },
         { key = "access",        text = icons.calendar .. "  " .. _("Recently read") },
     }
 

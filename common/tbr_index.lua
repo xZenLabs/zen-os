@@ -714,21 +714,24 @@ local function sort_paths(files, collate, reverse)
             value = tonumber(info.series_index) or math.huge
         elseif collate == "series" then
             value = info.series or ""
+        elseif collate == "natural" then
+            value = path:match("([^/]+)$") or path
         else
             value = metadata_title(path, info)
         end
         items[#items + 1] = {
             path = path,
             value = value,
+            text = value,
             rank = manual_rank[path],
             doc_props = collate == "title_natural" and { display_title = value } or nil,
         }
     end
 
     local natural_sort
-    if collate == "title_natural" then
+    if collate == "title_natural" or collate == "natural" then
         local ok_booklist, BookList = pcall(require, "ui/widget/booklist")
-        local natural = ok_booklist and BookList.collates and BookList.collates.title_natural
+        local natural = ok_booklist and BookList.collates and BookList.collates[collate]
         natural_sort = natural and natural.init_sort_func and natural.init_sort_func()
     end
     local title_key = key_cache(title_sort.sortKey)

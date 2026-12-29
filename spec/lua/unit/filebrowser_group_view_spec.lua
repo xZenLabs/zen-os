@@ -581,7 +581,7 @@ describe("file browser group views", function()
         local menu = assert(find_menu("to_be_read"))
         menu:onZenTBRBlankHold()
         file_dialog_args._zen_sort_cb()
-        dialogs[#dialogs].buttons[6][1].callback()
+        dialogs[#dialogs].buttons[7][1].callback()
 
         local order_dialog = dialogs[#dialogs]
         assert.are.equal("\u{EBBE}  Order TBR", order_dialog.buttons[3][1].text)
@@ -622,7 +622,7 @@ describe("file browser group views", function()
         assert(find_menu("to_be_read")):onZenTBRBlankHold()
         file_dialog_args._zen_sort_cb()
         assert_library_font("Sort books by")
-        dialogs[#dialogs].buttons[6][1].callback()
+        dialogs[#dialogs].buttons[7][1].callback()
         assert_library_font("Sort order")
     end)
 
@@ -866,7 +866,7 @@ describe("file browser group views", function()
         detail:onZenDetailBlankHold()
         file_dialog_args._zen_sort_cb()
         local sort_dialog = dialogs[#dialogs]
-        assert.are.equal(">", sort_dialog.buttons[6][1].text:sub(-1))
+        assert.are.equal(">", sort_dialog.buttons[7][1].text:sub(-1))
         sort_dialog.buttons[2][1].callback()
 
         assert.are.equal("title", config.group_view.detail_collate.series.Saga)
@@ -906,6 +906,32 @@ describe("file browser group views", function()
         })
     end)
 
+    it("offers natural filename sorting so book 2 comes before book 10", function()
+        install_group_view({
+            authors = {
+                { author = "Writer", files = { "/Book 1.epub", "/Book 10.epub", "/Book 2.epub" } },
+            },
+        })
+        package.loaded.device.isTouchDevice = function() return true end
+
+        api.showAuthorsView()
+        local root = assert(find_menu("authors"))
+        root.onMenuSelect(root, root.item_table[1])
+        local detail = assert(find_menu("authors_detail"))
+        detail:onZenDetailBlankHold()
+        file_dialog_args._zen_sort_cb()
+        local button = dialogs[#dialogs].buttons[5][1]
+        assert.is_truthy(button.text:find("Filename natural", 1, true))
+        button.callback()
+
+        assert.are.equal("natural", config.group_view.detail_collate.authors.Writer)
+        assert.are.same({ "Book 1", "Book 2", "Book 10" }, {
+            detail.item_table[1].text,
+            detail.item_table[2].text,
+            detail.item_table[3].text,
+        })
+    end)
+
     it("applies every detail sort method in ascending and descending order", function()
         local fixture = SortFixtures.new()
         install_group_view({
@@ -915,7 +941,7 @@ describe("file browser group views", function()
         config.features.automatic_series_grouping = false
         for path, props in pairs(fixture.metadata) do metadata[path] = props end
 
-        local methods = { "series_index", "strcoll", "title", "title_natural", "access" }
+        local methods = { "series_index", "strcoll", "natural", "title", "title_natural", "access" }
         for _i, method in ipairs(methods) do
             for _j, reverse in ipairs({ false, true }) do
                 config.group_view.detail_collate = { authors = { Writer = method } }

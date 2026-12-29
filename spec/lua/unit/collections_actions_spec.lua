@@ -202,7 +202,7 @@ describe("ZenOS collection actions", function()
         file_dialog_args._zen_sort_cb()
 
         assert.are.equal("Sort collection by", shown_dialog.title)
-        assert.are.equal(">", shown_dialog.buttons[9][1].text:sub(-1))
+        assert.are.equal(">", shown_dialog.buttons[10][1].text:sub(-1))
         local filename_button
         for _i, row in ipairs(shown_dialog.buttons) do
             local button = row[1]
@@ -235,7 +235,7 @@ describe("ZenOS collection actions", function()
     it("applies every collection sort method in forward and reverse order", function()
         local ReadCollection = package.loaded.readcollection
         local methods = {
-            "title", "title_natural", "strcoll", "authors", "series", "access", "keywords",
+            "title", "title_natural", "strcoll", "natural", "authors", "series", "access", "keywords",
         }
         for _i, method in ipairs(methods) do
             for _j, reverse in ipairs({ false, true }) do

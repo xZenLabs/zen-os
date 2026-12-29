@@ -132,7 +132,7 @@ describe("browser folder sort patch", function()
     end)
 
     it("applies every library sort method in forward and reverse order", function()
-        local methods = { "strcoll", "title", "title_natural", "authors", "series", "access", "date_added" }
+        local methods = { "strcoll", "natural", "title", "title_natural", "authors", "series", "access", "date_added" }
         for _i, method in ipairs(methods) do
             for _j, reverse in ipairs({ false, true }) do
                 FileChooser.global_collate = method
@@ -148,7 +148,7 @@ describe("browser folder sort patch", function()
 
     it("applies every folder sort method in forward and reverse order", function()
         local api = assert(_G.__ZEN_FOLDER_SORT)
-        local methods = { "strcoll", "title", "title_natural", "authors", "series", "access", "date_added" }
+        local methods = { "strcoll", "natural", "title", "title_natural", "authors", "series", "access", "date_added" }
         for _i, method in ipairs(methods) do
             for _j, reverse in ipairs({ false, true }) do
                 api.set("/library/folder", method, reverse)
