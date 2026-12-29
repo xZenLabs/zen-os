@@ -1628,6 +1628,33 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
                         pbw["_zen_switch_" .. mode]()
                     end } }
             end
+            local zen_plugin = pbw._zen_plugin or _plugin_ref
+            local bc_on = BreadcrumbPins.isEnabled(zen_plugin)
+            local bc_text = _("Breadcrumb pins") .. (bc_on and " ✓" or "")
+            local bc_label = TextWidget:new{ text = bc_text, face = Font:getFace("cfont", 20), bold = true }
+            width = math.max(width, bc_label:getSize().w)
+            bc_label:free()
+            buttons[#buttons + 1] = { { text = bc_text, align = "left", height = Screen:scaleBySize(32),
+                padding_h = padding, icon = utils.resolveIcon(_icons_dir, "pin"),
+                callback = function()
+                    UIManager:close(dialog)
+                    if not zen_plugin then return end
+                    if type(zen_plugin.config) ~= "table" then zen_plugin.config = {} end
+                    if type(zen_plugin.config.reader_footer) ~= "table" then
+                        zen_plugin.config.reader_footer = {}
+                    end
+                    zen_plugin.config.reader_footer.breadcrumb_pins = not bc_on
+                    if type(zen_plugin.saveConfig) == "function" then zen_plugin:saveConfig() end
+                    if pbw._zen_slider then
+                        pbw._zen_slider._zen_bc_pages = nil
+                        pbw._zen_slider.breadcrumb_pins = resolve_slider_pins(pbw, zen_plugin)
+                    end
+                    local footer = pbw.ui and pbw.ui.view and pbw.ui.view.footer
+                    if footer and type(footer.refreshFooter) == "function" then
+                        footer:refreshFooter(true, true)
+                    end
+                    UIManager:setDirty(pbw, "ui")
+                end } }
             dialog = require("common/ui/zen_anchored_menu").new{
                 buttons = buttons, anchor = layout_button.dimen,
                 width = math.min(Screen:getWidth() * 0.9, width + icon_size + gap + padding * 2
