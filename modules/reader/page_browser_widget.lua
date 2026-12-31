@@ -1892,15 +1892,18 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
 
         if self._zen_slider then
             self._zen_slider.is_rtl = content_rtl(self)
-            -- Only resolve breadcrumb pins when total page count or rendering hash changes,
+            -- Only resolve breadcrumb pins when total page count, rendering hash, or setting changes,
             -- never on every slider drag tick (getPageFromXPointer is slow on EPUB).
+            local zen_plugin = self._zen_plugin or _plugin_ref
+            local bc_enabled = BreadcrumbPins.isEnabled(zen_plugin)
             local rhash = self.ui and self.ui.rolling and self.ui.rolling.rendering_hash or 0
             if self._zen_slider._zen_bc_pages ~= self._zen_slider.value_max
-                    or self._zen_slider._zen_bc_hash ~= rhash then
-                local zen_plugin = self._zen_plugin or _plugin_ref
+                    or self._zen_slider._zen_bc_hash ~= rhash
+                    or self._zen_slider._zen_bc_enabled ~= bc_enabled then
                 self._zen_slider._zen_bc_pages = self._zen_slider.value_max
                 self._zen_slider._zen_bc_hash = rhash
-                self._zen_slider.breadcrumb_pins = resolve_slider_pins(self, zen_plugin)
+                self._zen_slider._zen_bc_enabled = bc_enabled
+                self._zen_slider.breadcrumb_pins = bc_enabled and resolve_slider_pins(self, zen_plugin) or nil
             end
             self._zen_slider:setValue(cp)
         end
@@ -2167,7 +2170,8 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
         if self._zen_active_tab == "aa" and outside_preview(self, ges) then return true end
         if is_full_page(self) then self:_zenOpenFocusedPage(); return true end
         -- 1. Slider tap → jump to breadcrumb pin if hit, else navigate to that page.
-        if self._zen_slider and self._zen_slider.breadcrumb_pins and ges and ges.pos then
+        if BreadcrumbPins.isEnabled(self._zen_plugin or _plugin_ref)
+                and self._zen_slider and self._zen_slider.breadcrumb_pins and ges and ges.pos then
             local hit_r = Screen:scaleBySize(14)
             local d = self._zen_slider.dimen
             if d and ges.pos.y >= d.y - hit_r and ges.pos.y <= d.y + d.h + hit_r then

@@ -195,7 +195,7 @@ function M.page_browser_state()
     end
     local layout_menu = find_widget(function(widget)
         return browser._zen_layout_button and menu_anchor(widget) == browser._zen_layout_button.dimen
-            and widget.buttons and #widget.buttons == 3
+            and widget.buttons and #widget.buttons == 4
     end)
     local layout_rows = menu_rows(layout_menu)
     local ready, preview_bounds = 0, {}

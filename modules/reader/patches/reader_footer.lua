@@ -627,12 +627,13 @@ local function apply_reader_footer()
                 local just_enabled = not self._zen_bc_was_enabled
                 self._zen_bc_was_enabled = true
                 local page_changed = (type(page) == "number" and page >= 1 and page ~= self._zen_last_page)
+                local reflow_changed = (self._zen_last_render_hash ~= nil and rhash ~= self._zen_last_render_hash)
                 local layout_changed = (pages ~= self._zen_last_pages)
                     or (rhash ~= self._zen_last_render_hash)
                     or (cur_flow ~= self._zen_last_flow)
                 local jumped = false
                 if page_changed then
-                    if self._zen_last_page then
+                    if self._zen_last_page and not reflow_changed then
                         jumped = BreadcrumbPins.recordJump(self.ui, self._zen_last_page, page, self._zen_last_xpointer)
                     end
                     self._zen_last_page = page
