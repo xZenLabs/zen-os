@@ -351,34 +351,23 @@ return function(ctx)
     end
 
     local function toc_entries_for_depth(pbw, zen_plugin)
-        local toc = pbw.ui and pbw.ui.toc
-        if not toc then return {}, {} end
-        if type(toc.toc) ~= "table" and type(toc.fillToc) == "function" then
-            pcall(toc.fillToc, toc)
+        if not pbw.ui or not pbw.ui.toc then return {}, {} end
+        local ok_mod, ZenTocWidget = pcall(require, "modules/reader/zen_toc_widget")
+        if not ok_mod or not ZenTocWidget or type(ZenTocWidget.getEntries) ~= "function" then
+            return {}, {}
         end
-        local raw_toc = toc.toc
-        if type(raw_toc) ~= "table" or #raw_toc == 0 then return {}, {} end
-
-        local min_depth
-        for _i, e in ipairs(raw_toc) do
-            if type(e.page) == "number" and e.page >= 1 then
-                local d = type(e.depth) == "number" and e.depth or 1
-                if not min_depth or d < min_depth then min_depth = d end
-            end
-        end
-        if not min_depth then return {}, {} end
+        local ok_entries, linked = pcall(ZenTocWidget.getEntries, pbw.ui)
+        if not ok_entries or type(linked) ~= "table" or #linked == 0 then return {}, {} end
 
         local mode = chapter_marker_depth(zen_plugin)
-        local max_allowed = mode == "top" and min_depth
-            or mode == "sub" and (min_depth + 1)
-            or math.huge
-
         local nb = math.max(1, pbw.nb_pages or 1)
         local seen_raw, seen_vis = {}, {}
         local entries, ticks = {}, {}
-        for _i, e in ipairs(raw_toc) do
-            local d = type(e.depth) == "number" and e.depth or min_depth
-            if type(e.page) == "number" and e.page >= 1 and d <= max_allowed then
+        for _i, e in ipairs(linked) do
+            local include = mode == "all"
+                or (mode == "top" and not e.parent)
+                or (mode == "sub" and (not e.parent or not e.parent.parent))
+            if include and type(e.page) == "number" and e.page >= 1 then
                 if not seen_raw[e.page] then
                     seen_raw[e.page] = true
                     entries[#entries + 1] = e.page
