@@ -349,19 +349,36 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
         local doc = pbw.ui and pbw.ui.document
         local raw_total = doc and type(doc.getPageCount) == "function" and doc:getPageCount()
             or (pbw.nb_pages or 1)
-        local pins = BreadcrumbPins.getPins(pbw.ui, math.max(raw_total, 1))
-        if not pbw._zen_visible_pages then return pins end
-        local mapped = {}
+        local max_total = math.max(raw_total, 1)
+        local pins = BreadcrumbPins.getPins(pbw.ui, max_total)
+        local cur_raw = (pbw.ui and type(pbw.ui.getCurrentPage) == "function" and pbw.ui:getCurrentPage())
+            or (doc and type(doc.getCurrentPage) == "function" and doc:getCurrentPage())
+        local out = {}
+        local has_cur = false
         for _i, pin in ipairs(pins) do
-            mapped[#mapped + 1] = {
+            if type(cur_raw) == "number" and pin.page == cur_raw then
+                has_cur = true
+            end
+            out[#out + 1] = {
                 page = pin.page,
-                slider_value = visible_page_index(pbw, pin.page),
+                slider_value = pbw._zen_visible_pages and visible_page_index(pbw, pin.page) or pin.page,
                 xpointer = pin.xpointer,
-                is_origin = pin.is_origin,
+                is_origin = true,
                 pct = pin.pct,
             }
         end
-        return mapped
+        if type(cur_raw) == "number" and cur_raw >= 1 and not has_cur then
+            local clamped = math.min(cur_raw, max_total)
+            local denom = max_total > 1 and (max_total - 1) or 1
+            out[#out + 1] = {
+                page = clamped,
+                slider_value = pbw._zen_visible_pages and visible_page_index(pbw, clamped) or clamped,
+                is_origin = false,
+                is_current = true,
+                pct = math.max(0, math.min(1, (clamped - 1) / denom)),
+            }
+        end
+        return out
     end
 
     -- Inverse of get_page_display_text: typed label or number to document page.
@@ -2169,7 +2186,7 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
         if is_content_tab(self._zen_active_tab) then return true end
         if self._zen_active_tab == "aa" and outside_preview(self, ges) then return true end
         if is_full_page(self) then self:_zenOpenFocusedPage(); return true end
-        -- 1. Slider tap → jump to breadcrumb pin if hit, else navigate to that page.
+        -- 1. Slider tap → preview breadcrumb pin page if hit (without closing), else navigate slider.
         if BreadcrumbPins.isEnabled(self._zen_plugin or _plugin_ref)
                 and self._zen_slider and self._zen_slider.breadcrumb_pins and ges and ges.pos then
             local hit_r = Screen:scaleBySize(14)
@@ -2185,8 +2202,13 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
                     end
                 end
                 if best then
-                    self:onClose(true)
-                    BreadcrumbPins.gotoPin(self.ui, best)
+                    local val = type(best.slider_value) == "number" and best.slider_value or best.page
+                    if type(val) == "number" then
+                        self._zen_slider:setValue(val)
+                        if self._zen_slider.on_change then
+                            self._zen_slider.on_change(self._zen_slider:getValue())
+                        end
+                    end
                     return true
                 end
             end

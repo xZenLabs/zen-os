@@ -190,7 +190,8 @@ local function apply_reader_footer()
         ReaderFooter._zen_tap_hide_patched = true
         local orig_TapFooter = ReaderFooter.TapFooter
         ReaderFooter.TapFooter = function(self, ges)
-            if BreadcrumbPins.isEnabled(zen_plugin) and self.progress_bar and ges then
+            if BreadcrumbPins.isEnabled(zen_plugin) and self.view and self.view.footer_visible
+                    and self.progress_bar and ges then
                 local pin = BreadcrumbPins.findTappedPin(
                     self.progress_bar, ges, self.progress_bar._zen_breadcrumb_pins)
                 if pin then
