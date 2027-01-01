@@ -1549,7 +1549,9 @@ return function(ctx)
             -- DU can't render accent fills (ghosting), so a colored slider
             -- gets its own drag refresh; the 1px gap keeps UIManager from merging them.
             local scrub = pbw._zen_scrub_dimen or pbw.dimen
-            if sl and sl.dimen and sl.dimen.y and Accent.isEnabled() then
+            local needs_gray = Accent.isEnabled()
+                or (sl and type(sl.chapter_ticks) == "table" and #sl.chapter_ticks > 0)
+            if sl and sl.dimen and sl.dimen.y and needs_gray then
                 UIManager:setDirty(nil, "fast", Geom:new{ x = scrub.x, y = scrub.y,
                     w = scrub.w, h = math.max(0, sl.dimen.y - scrub.y - 1) })
                 ZenSlider.refreshDrag(sl.dimen:copy(), true)
