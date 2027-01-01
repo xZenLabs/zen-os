@@ -207,21 +207,29 @@ function ZenSlider:paintTo(bb, x, y)
     local track_cy = math.floor(y + h / 2)
     local track_y  = track_cy - math.floor(th / 2)
 
-    -- Full track (very thin pill)
-    paintPill(bb, x, track_y, w, th, self.track_color)
-
-    -- Filled left portion (thicker pill, centred on same axis)
-    local fh     = self.fill_height
+    local range = self.value_max - self.value_min
+    local has_chapters = type(self.chapter_ticks) == "table" and #self.chapter_ticks > 0 and range > 0
+    local fh = self.fill_height
     local fill_y = track_cy - math.floor(fh / 2)
+    local seg_h = fh
+    local seg_y = track_cy - math.floor(seg_h / 2)
     local knob_x = math.floor(x + self:_valueToX(self._value))
-    -- Scale fill 0..w proportionally so it's empty at min and full at max,
-    -- regardless of knob radius. Knob circle covers the overhang at mid-values.
-    local range  = self.value_max - self.value_min
-    local frac   = range > 0 and (self._value - self.value_min) / range or 0
-    local fill_w = Math.round(frac * w)
-    if fill_w > 0 then
-        -- RTL: the read part grows from the right edge towards the left.
-        paintPill(bb, self.is_rtl and (x + w - fill_w) or x, fill_y, fill_w, fh, self.fill_color)
+    local fill_w = Math.round((range > 0 and (self._value - self.value_min) / range or 0) * w)
+
+    if has_chapters then
+        -- Sleek segmented bar: medium-gray for unread chapters, accent/black fill for read.
+        local unfilled_color = Blitbuffer.COLOR_GRAY_9
+        paintPill(bb, x, seg_y, w, seg_h, unfilled_color)
+        if fill_w > 0 then
+            paintPill(bb, self.is_rtl and (x + w - fill_w) or x, seg_y, fill_w, seg_h, self.fill_color)
+        end
+    else
+        -- Full track (very thin pill)
+        paintPill(bb, x, track_y, w, th, self.track_color)
+        if fill_w > 0 then
+            -- RTL: the read part grows from the right edge towards the left.
+            paintPill(bb, self.is_rtl and (x + w - fill_w) or x, fill_y, fill_w, fh, self.fill_color)
+        end
     end
 
     if self.default_value ~= nil then
@@ -229,6 +237,34 @@ function ZenSlider:paintTo(bb, x, y)
         local tick_w, tick_h = Screen:scaleBySize(2), Screen:scaleBySize(14)
         bb:paintRect(math.floor(x + self:_valueToX(default)) - math.floor(tick_w / 2),
             track_cy - math.floor(tick_h / 2), tick_w, tick_h, Blitbuffer.COLOR_BLACK)
+    end
+
+    -- Crisp white gaps with wider high-contrast vertical divider lines at each chapter boundary.
+    if has_chapters then
+        local left_edge = x + r
+        local right_edge = x + w - r
+        local sorted = {}
+        for _i, val in ipairs(self.chapter_ticks) do
+            if type(val) == "number" and val > self.value_min and val < self.value_max then
+                sorted[#sorted + 1] = math.floor(x + self:_valueToX(val))
+            end
+        end
+        table.sort(sorted)
+        local is_crowded = #sorted > 16
+        local line_w = math.max(Screen:scaleBySize(is_crowded and 2 or 4), 2)
+        local gap_w = line_w + Screen:scaleBySize(4)
+        local line_h = seg_h + Screen:scaleBySize(8)
+        local line_y = track_cy - math.floor(line_h / 2)
+        local line_color = Blitbuffer.COLOR_BLACK
+        local min_sep = gap_w + Screen:scaleBySize(2)
+        local last_tx
+        for _i, tx in ipairs(sorted) do
+            if tx > left_edge and tx < right_edge and (not last_tx or tx - last_tx >= min_sep) then
+                bb:paintRect(tx - math.floor(gap_w / 2), seg_y - 1, gap_w, seg_h + 2, self.knob_bg_color)
+                bb:paintRect(tx - math.floor(line_w / 2), line_y, line_w, line_h, line_color)
+                last_tx = tx
+            end
+        end
     end
 
     -- Knob: white outer circle, then black inner circle (hidden while dragging)

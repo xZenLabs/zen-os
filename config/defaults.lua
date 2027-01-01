@@ -423,6 +423,7 @@ local defaults = {
         show_status_bar = true,
         toc_font_size = 18,
         toc_show_page_counts = false,
+        toc_marker_depth = "top",
         bookmarks_font_size = 18,
         font_full_page = true,
         contrast_full_page = true,

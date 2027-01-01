@@ -343,6 +343,58 @@ return function(ctx)
         return #pages
     end
 
+    local function chapter_marker_depth(zen_plugin)
+        local cfg = zen_plugin and zen_plugin.config and zen_plugin.config.page_browser
+        local depth = type(cfg) == "table" and cfg.toc_marker_depth or "top"
+        if depth == "sub" or depth == "all" then return depth end
+        return "top"
+    end
+
+    local function toc_entries_for_depth(pbw, zen_plugin)
+        local toc = pbw.ui and pbw.ui.toc
+        if not toc then return {}, {} end
+        if type(toc.toc) ~= "table" and type(toc.fillToc) == "function" then
+            pcall(toc.fillToc, toc)
+        end
+        local raw_toc = toc.toc
+        if type(raw_toc) ~= "table" or #raw_toc == 0 then return {}, {} end
+
+        local min_depth
+        for _i, e in ipairs(raw_toc) do
+            if type(e.page) == "number" and e.page >= 1 then
+                local d = type(e.depth) == "number" and e.depth or 1
+                if not min_depth or d < min_depth then min_depth = d end
+            end
+        end
+        if not min_depth then return {}, {} end
+
+        local mode = chapter_marker_depth(zen_plugin)
+        local max_allowed = mode == "top" and min_depth
+            or mode == "sub" and (min_depth + 1)
+            or math.huge
+
+        local nb = math.max(1, pbw.nb_pages or 1)
+        local seen_raw, seen_vis = {}, {}
+        local entries, ticks = {}, {}
+        for _i, e in ipairs(raw_toc) do
+            local d = type(e.depth) == "number" and e.depth or min_depth
+            if type(e.page) == "number" and e.page >= 1 and d <= max_allowed then
+                if not seen_raw[e.page] then
+                    seen_raw[e.page] = true
+                    entries[#entries + 1] = e.page
+                end
+                local vis = visible_page_index(pbw, e.page)
+                if type(vis) == "number" and vis > 1 and vis < nb and not seen_vis[vis] then
+                    seen_vis[vis] = true
+                    ticks[#ticks + 1] = vis
+                end
+            end
+        end
+        table.sort(entries)
+        table.sort(ticks)
+        return ticks, entries
+    end
+
     -- Inverse of get_page_display_text: typed label or number to document page.
     local function page_from_display_text(pbw, text)
         local labels, pagemap = page_label_list(pbw)
@@ -1518,12 +1570,15 @@ return function(ctx)
         -- Only create slider if there's more than 1 page
         local zen_slider
         if nb_pages > 1 then
+            local zen_plugin = self._zen_plugin or _plugin_ref
+            local ch_ticks = toc_entries_for_depth(self, zen_plugin)
             zen_slider = ZenSlider:new{
-                width       = slider_w,
-                value       = cp,
-                value_min   = 1,
-                value_max   = math.max(nb_pages, 1),
-                is_rtl      = content_rtl(self),
+                width         = slider_w,
+                value         = cp,
+                value_min     = 1,
+                value_max     = math.max(nb_pages, 1),
+                is_rtl        = content_rtl(self),
+                chapter_ticks = ch_ticks,
                 on_change   = function(v)
                     -- Set scrubbing BEFORE updateFocusPage so that any
                     -- showTile callbacks it triggers are already suppressed,
@@ -1624,24 +1679,27 @@ return function(ctx)
         local skip_right_btn = make_button(resolve_stock_icon("chevron.right"), function()
             if content_rtl(pbw) then pbw:onScrollPageUp() else pbw:onScrollPageDown() end
         end)
-        -- Chapter-skip: jump to nearest TOC boundary before/after focus_page
+        -- Chapter-skip: jump to nearest TOC boundary before/after focus_page,
+        -- matching the active chapter marker depth.
         local function skip_to_prev_chapter()
-            if not pbw.ui or not pbw.ui.toc or not pbw.ui.toc.toc then return end
+            local _ticks, entries = toc_entries_for_depth(pbw, pbw._zen_plugin or _plugin_ref)
+            if #entries == 0 then return end
             local cur = visible_page_raw(pbw, pbw.focus_page or pbw.cur_page or 1)
-            for i = #pbw.ui.toc.toc, 1, -1 do
-                local e = pbw.ui.toc.toc[i]
-                if e.page and e.page < cur then
-                    if pbw:updateFocusPage(visible_page_index(pbw, e.page), false) then pbw:update() end
+            for i = #entries, 1, -1 do
+                local page = entries[i]
+                if page < cur then
+                    if pbw:updateFocusPage(visible_page_index(pbw, page), false) then pbw:update() end
                     return
                 end
             end
         end
         local function skip_to_next_chapter()
-            if not pbw.ui or not pbw.ui.toc or not pbw.ui.toc.toc then return end
+            local _ticks, entries = toc_entries_for_depth(pbw, pbw._zen_plugin or _plugin_ref)
+            if #entries == 0 then return end
             local cur = visible_page_raw(pbw, pbw.focus_page or pbw.cur_page or 1)
-            for _i, e in ipairs(pbw.ui.toc.toc) do
-                if e.page and e.page > cur then
-                    if pbw:updateFocusPage(visible_page_index(pbw, e.page), false) then pbw:update() end
+            for _i, page in ipairs(entries) do
+                if page > cur then
+                    if pbw:updateFocusPage(visible_page_index(pbw, page), false) then pbw:update() end
                     return
                 end
             end
@@ -1840,6 +1898,13 @@ return function(ctx)
         local cp    = math.max(1, math.min(np, fp))
 
         if self._zen_slider then
+            local zen_plugin = self._zen_plugin or _plugin_ref
+            local depth = chapter_marker_depth(zen_plugin)
+            if self._zen_slider._zen_ch_depth ~= depth or self._zen_slider._zen_ch_pages ~= np then
+                self._zen_slider._zen_ch_depth = depth
+                self._zen_slider._zen_ch_pages = np
+                self._zen_slider.chapter_ticks = toc_entries_for_depth(self, zen_plugin)
+            end
             self._zen_slider.is_rtl = content_rtl(self)
             self._zen_slider:setValue(cp)
         end
