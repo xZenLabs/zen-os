@@ -1953,6 +1953,22 @@ function M.build(ctx)
                     footer:refreshFooter(true, true)
                 end,
             })
+            table.insert(result, {
+                text = _("Breadcrumb pins on progress bar"),
+                checked_func = function()
+                    return type(config.reader_footer) == "table"
+                        and config.reader_footer.breadcrumb_pins == true
+                end,
+                callback = function()
+                    if type(config.reader_footer) ~= "table" then
+                        config.reader_footer = {}
+                    end
+                    config.reader_footer.breadcrumb_pins =
+                        config.reader_footer.breadcrumb_pins ~= true
+                    plugin:saveConfig()
+                    footer:refreshFooter(true, true)
+                end,
+            })
             local ReaderStatusBar = require("common/reader_status_bar")
             local tap_hide_options = {
                 { false, _("Off") },

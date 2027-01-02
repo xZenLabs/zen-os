@@ -42,6 +42,7 @@ return function(ctx)
     local GestureRange    = require("ui/gesturerange")
     local Accent          = require("common/ui/accent")
     local ZenSlider       = require("common/ui/zen_slider")
+local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
     local ZenIconButton   = require("common/ui/zen_icon_button")
     local logger          = require("common/zen_logger").new("page_browser")
     local LineWidget      = require("ui/widget/linewidget")
@@ -341,6 +342,40 @@ return function(ctx)
             if visible_page >= page then return i end
         end
         return #pages
+    end
+
+    local function resolve_slider_pins(pbw, zen_plugin)
+        if not BreadcrumbPins.isEnabled(zen_plugin) then return nil end
+        local doc = pbw.ui and pbw.ui.document
+        local raw_total = doc and type(doc.getPageCount) == "function" and doc:getPageCount()
+            or (pbw.nb_pages or 1)
+        local max_total = math.max(raw_total, 1)
+        local cur_raw = (pbw.ui and type(pbw.ui.getCurrentPage) == "function" and pbw.ui:getCurrentPage())
+            or (doc and type(doc.getCurrentPage) == "function" and doc:getCurrentPage())
+        local opts = type(cur_raw) == "number" and { exclude_page = cur_raw } or nil
+        local pins = BreadcrumbPins.getPins(pbw.ui, max_total, opts)
+        local out = {}
+        for _i, pin in ipairs(pins) do
+            out[#out + 1] = {
+                page = pin.page,
+                slider_value = pbw._zen_visible_pages and visible_page_index(pbw, pin.page) or pin.page,
+                xpointer = pin.xpointer,
+                is_origin = true,
+                pct = pin.pct,
+            }
+        end
+        if type(cur_raw) == "number" and cur_raw >= 1 then
+            local clamped = math.min(cur_raw, max_total)
+            local denom = max_total > 1 and (max_total - 1) or 1
+            out[#out + 1] = {
+                page = clamped,
+                slider_value = pbw._zen_visible_pages and visible_page_index(pbw, clamped) or clamped,
+                is_origin = false,
+                is_current = true,
+                pct = math.max(0, math.min(1, (clamped - 1) / denom)),
+            }
+        end
+        return out
     end
 
     -- Inverse of get_page_display_text: typed label or number to document page.
@@ -1518,12 +1553,15 @@ return function(ctx)
         -- Only create slider if there's more than 1 page
         local zen_slider
         if nb_pages > 1 then
+            local zen_plugin = self._zen_plugin or _plugin_ref
+            local bc_pins = resolve_slider_pins(self, zen_plugin)
             zen_slider = ZenSlider:new{
-                width       = slider_w,
-                value       = cp,
-                value_min   = 1,
-                value_max   = math.max(nb_pages, 1),
-                is_rtl      = content_rtl(self),
+                width           = slider_w,
+                value           = cp,
+                value_min       = 1,
+                value_max       = math.max(nb_pages, 1),
+                is_rtl          = content_rtl(self),
+                breadcrumb_pins = bc_pins,
                 on_change   = function(v)
                     -- Set scrubbing BEFORE updateFocusPage so that any
                     -- showTile callbacks it triggers are already suppressed,
@@ -1604,6 +1642,33 @@ return function(ctx)
                         pbw["_zen_switch_" .. mode]()
                     end } }
             end
+            local zen_plugin = pbw._zen_plugin or _plugin_ref
+            local bc_on = BreadcrumbPins.isEnabled(zen_plugin)
+            local bc_text = _("Breadcrumb pins") .. (bc_on and " ✓" or "")
+            local bc_label = TextWidget:new{ text = bc_text, face = Font:getFace("cfont", 20), bold = true }
+            width = math.max(width, bc_label:getSize().w)
+            bc_label:free()
+            buttons[#buttons + 1] = { { text = bc_text, align = "left", height = Screen:scaleBySize(32),
+                padding_h = padding, icon = utils.resolveIcon(_icons_dir, "pin"),
+                callback = function()
+                    UIManager:close(dialog)
+                    if not zen_plugin then return end
+                    if type(zen_plugin.config) ~= "table" then zen_plugin.config = {} end
+                    if type(zen_plugin.config.reader_footer) ~= "table" then
+                        zen_plugin.config.reader_footer = {}
+                    end
+                    zen_plugin.config.reader_footer.breadcrumb_pins = not bc_on
+                    if type(zen_plugin.saveConfig) == "function" then zen_plugin:saveConfig() end
+                    if pbw._zen_slider then
+                        pbw._zen_slider._zen_bc_pages = nil
+                        pbw._zen_slider.breadcrumb_pins = resolve_slider_pins(pbw, zen_plugin)
+                    end
+                    local footer = pbw.ui and pbw.ui.view and pbw.ui.view.footer
+                    if footer and type(footer.refreshFooter) == "function" then
+                        footer:refreshFooter(true, true)
+                    end
+                    UIManager:setDirty(pbw, "ui")
+                end } }
             dialog = require("common/ui/zen_anchored_menu").new{
                 buttons = buttons, anchor = layout_button.dimen,
                 width = math.min(Screen:getWidth() * 0.9, width + icon_size + gap + padding * 2
@@ -1841,6 +1906,19 @@ return function(ctx)
 
         if self._zen_slider then
             self._zen_slider.is_rtl = content_rtl(self)
+            -- Only resolve breadcrumb pins when total page count, rendering hash, or setting changes,
+            -- never on every slider drag tick (getPageFromXPointer is slow on EPUB).
+            local zen_plugin = self._zen_plugin or _plugin_ref
+            local bc_enabled = BreadcrumbPins.isEnabled(zen_plugin)
+            local rhash = self.ui and self.ui.rolling and self.ui.rolling.rendering_hash or 0
+            if self._zen_slider._zen_bc_pages ~= self._zen_slider.value_max
+                    or self._zen_slider._zen_bc_hash ~= rhash
+                    or self._zen_slider._zen_bc_enabled ~= bc_enabled then
+                self._zen_slider._zen_bc_pages = self._zen_slider.value_max
+                self._zen_slider._zen_bc_hash = rhash
+                self._zen_slider._zen_bc_enabled = bc_enabled
+                self._zen_slider.breadcrumb_pins = bc_enabled and resolve_slider_pins(self, zen_plugin) or nil
+            end
             self._zen_slider:setValue(cp)
         end
         if self._zen_chap_label then
@@ -2105,7 +2183,33 @@ return function(ctx)
         if is_content_tab(self._zen_active_tab) then return true end
         if self._zen_active_tab == "aa" and outside_preview(self, ges) then return true end
         if is_full_page(self) then self:_zenOpenFocusedPage(); return true end
-        -- 1. Slider tap → navigate to that page.
+        -- 1. Slider tap → preview breadcrumb pin page if hit (without closing), else navigate slider.
+        if BreadcrumbPins.isEnabled(self._zen_plugin or _plugin_ref)
+                and self._zen_slider and self._zen_slider.breadcrumb_pins and ges and ges.pos then
+            local hit_r = Screen:scaleBySize(14)
+            local d = self._zen_slider.dimen
+            if d and ges.pos.y >= d.y - hit_r and ges.pos.y <= d.y + d.h + hit_r then
+                local best, best_dist = nil, hit_r + 1
+                for _i, pin in ipairs(self._zen_slider.breadcrumb_pins) do
+                    local val = type(pin.slider_value) == "number" and pin.slider_value or pin.page
+                    local px = math.floor(d.x + self._zen_slider:_valueToX(val))
+                    local dist = math.abs(ges.pos.x - px)
+                    if dist <= hit_r and (dist < best_dist or (dist == best_dist and pin.is_origin)) then
+                        best, best_dist = pin, dist
+                    end
+                end
+                if best then
+                    local val = type(best.slider_value) == "number" and best.slider_value or best.page
+                    if type(val) == "number" then
+                        self._zen_slider:setValue(val)
+                        if self._zen_slider.on_change then
+                            self._zen_slider.on_change(self._zen_slider:getValue())
+                        end
+                    end
+                    return true
+                end
+            end
+        end
         if self._zen_slider and self._zen_slider:handleTap(ges) then
             logger.dbg("onTap → slider")
             return true

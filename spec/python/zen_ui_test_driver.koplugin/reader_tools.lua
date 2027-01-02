@@ -195,7 +195,7 @@ function M.page_browser_state()
     end
     local layout_menu = find_widget(function(widget)
         return browser._zen_layout_button and menu_anchor(widget) == browser._zen_layout_button.dimen
-            and widget.buttons and #widget.buttons == 3
+            and widget.buttons and #widget.buttons == 4
     end)
     local layout_rows = menu_rows(layout_menu)
     local ready, preview_bounds = 0, {}
@@ -1347,7 +1347,7 @@ function M.activate(name)
         if not browser then return false, "page browser unavailable" end
         local mode = name:sub(#"page_browser_" + 1)
         local dialog = find_widget(function(widget)
-            return menu_anchor(widget) == browser._zen_layout_button.dimen and widget.buttons and #widget.buttons == 3
+            return menu_anchor(widget) == browser._zen_layout_button.dimen and widget.buttons and #widget.buttons == 4
         end)
         if dialog then dialog.buttons[mode == "single" and 1 or mode == "carousel" and 2 or 3][1].callback()
         else browser["_zen_switch_" .. mode]() end

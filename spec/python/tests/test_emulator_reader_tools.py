@@ -430,7 +430,7 @@ def test_reader_page_browser_modes_and_search_render() -> None:
             assert driver.command("page_browser_state")["page_browser"]["browser_buttons_visible"] is True
             assert driver.command("activate_reader_control", name="page_browser_layout_menu")["activated"] is True
             layout_menu = driver.command("page_browser_state")["page_browser"]["layout_menu"]
-            assert layout_menu["count"] == 3
+            assert layout_menu["count"] == 4
             assert layout_menu["bounds"]["x"] >= default_carousel["edge_padding"] / 2
             assert layout_menu["bounds"]["y"] + layout_menu["bounds"]["h"] <= layout_menu["anchor"]["y"]
 
@@ -1226,11 +1226,11 @@ def test_page_browser_icon_pack_and_layout_menu(custom_icons: bool) -> None:
             assert driver.command("activate_reader_control", name="page_browser_layout_menu")["activated"]
             menu = _wait_command(driver, "page_browser_state", lambda result:
                                  result["page_browser"].get("layout_menu", {}).get("bounds"))["page_browser"]["layout_menu"]
-            assert menu["count"] == 3
-            for row, name in zip(menu["rows"], ["grid_slide", "coverflow", "grid"]):
+            assert menu["count"] == 4
+            for row, name in zip(menu["rows"], ["grid_slide", "coverflow", "grid", "pin"]):
                 assert row["align"] == "left" and row["padding_left"] == row["padding_right"] > 0
                 paths.append((name, row["icon"]))
-            assert [row["text"].removesuffix(" ✓") for row in menu["rows"]] == ["Single page", "Carousel", "Grid"]
+            assert [row["text"].removesuffix(" ✓") for row in menu["rows"]] == ["Single page", "Carousel", "Grid", "Breadcrumb pins"]
             frame_dir = Path(__file__).resolve().parents[2] / ".artifacts" / "page-browser"
             frame_dir.mkdir(parents=True, exist_ok=True)
             driver.screenshot(frame_dir / ("layout-custom.png" if custom_icons else "layout-default.png"))
