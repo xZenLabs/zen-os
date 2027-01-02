@@ -4,7 +4,8 @@ local Event = require("ui/event")
 local Screen = require("device").screen
 
 local SETTING_KEY = "zen_breadcrumb_pins"
-local MAX_HISTORY = 2
+local MAX_HISTORY = 3
+local MAX_SHOWN = 2
 
 local M = {}
 
@@ -59,7 +60,7 @@ function M.isEnabled(zen_plugin)
     return type(cfg) == "table" and cfg.breadcrumb_pins == true
 end
 
--- Stores only the 2 most recent jump origins: previous (history[1]) and the one before it (history[2]).
+-- Stores up to 3 recent jump origins so 2 distinct history pins remain even when one matches the current page.
 function M.recordJump(ui, from_page, to_page, from_xpointer)
     if type(from_page) ~= "number" or type(to_page) ~= "number" then return false end
     if from_page < 1 or to_page < 1 then return false end
@@ -97,13 +98,14 @@ function M.getPins(ui, total_pages, flow_opts)
         and type(doc.getTotalPagesInFlow) == "function"
     local cur_flow = use_flow and flow_opts.current_flow or nil
     local flow_total = use_flow and cur_flow and doc:getTotalPagesInFlow(cur_flow) or nil
+    local exclude_page = type(flow_opts) == "table" and flow_opts.exclude_page or nil
     local denom = (type(total_pages) == "number" and total_pages > 1) and (total_pages - 1) or 1
-    local out = {}
+    local out, seen = {}, {}
 
-    for i = 1, math.min(MAX_HISTORY, #history) do
-        local pin = history[i]
+    for _i, pin in ipairs(history) do
+        if #out >= MAX_SHOWN then break end
         local page = resolve_page(ui, pin, total_pages)
-        if page then
+        if page and page ~= exclude_page and not seen[page] then
             local pct
             if use_flow and cur_flow and flow_total and flow_total >= 1 then
                 if doc:getPageFlow(page) == cur_flow then
@@ -115,11 +117,12 @@ function M.getPins(ui, total_pages, flow_opts)
                 pct = math.max(0, math.min(1, (page - 1) / denom))
             end
             if pct then
-                -- is_origin marks the immediately previous page so it renders darker/clearer.
+                seen[page] = true
+                -- is_origin marks the most recent returned pin so it renders darker/clearer.
                 out[#out + 1] = {
                     page = page,
                     xpointer = pin.xpointer,
-                    is_origin = (i == 1),
+                    is_origin = (#out == 0),
                     pct = pct,
                 }
             end

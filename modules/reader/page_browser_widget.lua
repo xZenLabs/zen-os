@@ -350,15 +350,12 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
         local raw_total = doc and type(doc.getPageCount) == "function" and doc:getPageCount()
             or (pbw.nb_pages or 1)
         local max_total = math.max(raw_total, 1)
-        local pins = BreadcrumbPins.getPins(pbw.ui, max_total)
         local cur_raw = (pbw.ui and type(pbw.ui.getCurrentPage) == "function" and pbw.ui:getCurrentPage())
             or (doc and type(doc.getCurrentPage) == "function" and doc:getCurrentPage())
+        local opts = type(cur_raw) == "number" and { exclude_page = cur_raw } or nil
+        local pins = BreadcrumbPins.getPins(pbw.ui, max_total, opts)
         local out = {}
-        local has_cur = false
         for _i, pin in ipairs(pins) do
-            if type(cur_raw) == "number" and pin.page == cur_raw then
-                has_cur = true
-            end
             out[#out + 1] = {
                 page = pin.page,
                 slider_value = pbw._zen_visible_pages and visible_page_index(pbw, pin.page) or pin.page,
@@ -367,7 +364,7 @@ local BreadcrumbPins  = require("modules/reader/breadcrumb_pins")
                 pct = pin.pct,
             }
         end
-        if type(cur_raw) == "number" and cur_raw >= 1 and not has_cur then
+        if type(cur_raw) == "number" and cur_raw >= 1 then
             local clamped = math.min(cur_raw, max_total)
             local denom = max_total > 1 and (max_total - 1) or 1
             out[#out + 1] = {
