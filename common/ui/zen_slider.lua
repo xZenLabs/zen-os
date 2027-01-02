@@ -257,10 +257,10 @@ function ZenSlider:paintTo(bb, x, y)
         local sorted = {}
         for _i, val in ipairs(self.chapter_ticks) do
             if type(val) == "number" and val > self.value_min and val < self.value_max then
-                sorted[#sorted + 1] = math.floor(x + self:_valueToX(val))
+                sorted[#sorted + 1] = { val = val, tx = math.floor(x + self:_valueToX(val)) }
             end
         end
-        table.sort(sorted)
+        table.sort(sorted, function(a, b) return a.tx < b.tx end)
         local is_crowded = #sorted > 16
         local line_w = math.max(Screen:scaleBySize(is_crowded and 2 or 4), 2)
         local gap_w = line_w + Screen:scaleBySize(4)
@@ -268,14 +268,22 @@ function ZenSlider:paintTo(bb, x, y)
         local line_y = track_cy - math.floor(line_h / 2)
         local line_color = Blitbuffer.COLOR_BLACK
         local min_sep = gap_w + Screen:scaleBySize(2)
+        local drawn = {}
         local last_tx
-        for _i, tx in ipairs(sorted) do
+        for _i, item in ipairs(sorted) do
+            local tx = item.tx
             if tx > left_edge and tx < right_edge and (not last_tx or tx - last_tx >= min_sep) then
                 bb:paintRect(tx - math.floor(gap_w / 2), seg_y - 1, gap_w, seg_h + 2, self.knob_bg_color)
                 bb:paintRect(tx - math.floor(line_w / 2), line_y, line_w, line_h, line_color)
+                drawn[#drawn + 1] = item
                 last_tx = tx
             end
         end
+        self._drawn_chapter_ticks = drawn
+        self._drawn_chapter_ticks_src = self.chapter_ticks
+    else
+        self._drawn_chapter_ticks = nil
+        self._drawn_chapter_ticks_src = nil
     end
 
     -- Knob: white outer circle, then black inner circle (hidden while dragging)
@@ -312,15 +320,23 @@ function ZenSlider:handleTap(ges)
     if has_chapters then
         local on_knob = not self.grab_anywhere and math.abs(ges.pos.x - self:_knobAbsX()) <= self.knob_radius
         if on_knob then return false end
-        local snap_r = Screen:scaleBySize(#self.chapter_ticks > 16 and 8 or 14)
-        local best, best_dist = nil, snap_r + 1
-        for _i, val in ipairs(self.chapter_ticks) do
-            if type(val) == "number" and val > self.value_min and val < self.value_max then
-                local tx = math.floor(self.dimen.x + self:_valueToX(val))
-                local dist = math.abs(ges.pos.x - tx)
-                if dist <= snap_r and dist < best_dist then
-                    best, best_dist = Math.round(val), dist
-                end
+        local drawn = self._drawn_chapter_ticks_src == self.chapter_ticks and self._drawn_chapter_ticks or {}
+        local base_snap_r = Screen:scaleBySize(#drawn > 16 and 8 or 14)
+        local best, best_dist = nil, base_snap_r + 1
+        for i, item in ipairs(drawn) do
+            local tx = math.floor(self.dimen.x + self:_valueToX(item.val))
+            local snap_r = base_snap_r
+            if i > 1 then
+                local prev_tx = math.floor(self.dimen.x + self:_valueToX(drawn[i - 1].val))
+                snap_r = math.min(snap_r, math.floor((tx - prev_tx - 1) / 3))
+            end
+            if i < #drawn then
+                local next_tx = math.floor(self.dimen.x + self:_valueToX(drawn[i + 1].val))
+                snap_r = math.min(snap_r, math.floor((next_tx - tx - 1) / 3))
+            end
+            local dist = math.abs(ges.pos.x - tx)
+            if snap_r >= 0 and dist <= snap_r and dist < best_dist then
+                best, best_dist = Math.round(item.val), dist
             end
         end
         if best then
