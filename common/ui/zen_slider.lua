@@ -297,6 +297,32 @@ end
 -- beginning of a drag and should not trigger a navigation jump.
 function ZenSlider:handleTap(ges)
     if not self.dimen or not ges.pos:intersectWith(self.dimen) then return false end
+    local has_chapters = type(self.chapter_ticks) == "table" and #self.chapter_ticks > 0
+    if has_chapters then
+        local on_knob = not self.grab_anywhere and math.abs(ges.pos.x - self:_knobAbsX()) <= self.knob_radius
+        if on_knob then return false end
+        local snap_r = Screen:scaleBySize(#self.chapter_ticks > 16 and 8 or 14)
+        local best, best_dist = nil, snap_r + 1
+        for _i, val in ipairs(self.chapter_ticks) do
+            if type(val) == "number" and val > self.value_min and val < self.value_max then
+                local tx = math.floor(self.dimen.x + self:_valueToX(val))
+                local dist = math.abs(ges.pos.x - tx)
+                if dist <= snap_r and dist < best_dist then
+                    best, best_dist = Math.round(val), dist
+                end
+            end
+        end
+        if best then
+            if best ~= self._value then
+                self._value = best
+                if self.on_change then self.on_change(best) end
+            end
+            return true
+        end
+        -- Outside the physical knob circle on a chapter bar, let the user tap nearby chapters freely.
+        self:applyPosition(ges.pos.x)
+        return true
+    end
     if not self.grab_anywhere and self:_isNearKnob(ges.pos.x) then return false end
     self:applyPosition(ges.pos.x)
     return true
