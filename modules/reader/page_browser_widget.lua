@@ -359,14 +359,39 @@ return function(ctx)
         local ok_entries, linked = pcall(ZenTocWidget.getEntries, pbw.ui)
         if not ok_entries or type(linked) ~= "table" or #linked == 0 then return {}, {} end
 
+        local single_root, root_count, root_has_children = nil, 0, false
+        for _i, e in ipairs(linked) do
+            if not e.parent then
+                root_count = root_count + 1
+                single_root = e
+            end
+        end
+        if root_count == 1 then
+            for _i, e in ipairs(linked) do
+                if e.parent == single_root then
+                    root_has_children = true
+                    break
+                end
+            end
+        end
+        local unwrap = (root_count == 1 and root_has_children)
+
         local mode = chapter_marker_depth(zen_plugin)
         local nb = math.max(1, pbw.nb_pages or 1)
         local seen_raw, seen_vis = {}, {}
         local entries, ticks = {}, {}
         for _i, e in ipairs(linked) do
-            local include = mode == "all"
-                or (mode == "top" and not e.parent)
-                or (mode == "sub" and (not e.parent or not e.parent.parent))
+            local include
+            if mode == "all" then
+                include = true
+            elseif unwrap then
+                include = (mode == "top" and e.parent == single_root)
+                    or (mode == "sub" and (e.parent == single_root
+                        or (e.parent and e.parent.parent == single_root)))
+            else
+                include = (mode == "top" and not e.parent)
+                    or (mode == "sub" and (not e.parent or not e.parent.parent))
+            end
             if include and type(e.page) == "number" and e.page >= 1 then
                 if not seen_raw[e.page] then
                     seen_raw[e.page] = true

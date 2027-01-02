@@ -220,8 +220,19 @@ function ZenSlider:paintTo(bb, x, y)
         -- Sleek segmented bar: medium-gray for unread chapters, accent/black fill for read.
         local unfilled_color = Blitbuffer.COLOR_GRAY_9
         paintPill(bb, x, seg_y, w, seg_h, unfilled_color)
-        if fill_w > 0 then
-            paintPill(bb, self.is_rtl and (x + w - fill_w) or x, seg_y, fill_w, seg_h, self.fill_color)
+        local seg_fill_w
+        if self._value <= self.value_min then
+            seg_fill_w = 0
+        elseif self._value >= self.value_max then
+            seg_fill_w = w
+        elseif self.is_rtl then
+            seg_fill_w = Math.round((x + w) - knob_x)
+        else
+            seg_fill_w = Math.round(knob_x - x)
+        end
+        seg_fill_w = math.max(0, math.min(w, seg_fill_w))
+        if seg_fill_w > 0 then
+            paintPill(bb, self.is_rtl and (x + w - seg_fill_w) or x, seg_y, seg_fill_w, seg_h, self.fill_color)
         end
     else
         -- Full track (very thin pill)
